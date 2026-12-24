@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 64 64">
+  <!-- a kumquat: an upright oval fruit, one leaf -->
+  <ellipse cx="29" cy="37" rx="21" ry="25" fill="#f28c0f" stroke="#a85400" stroke-width="3"/>
+  <path d="M17 33c0-7 4-13 9-14" fill="none" stroke="#ffc56b" stroke-width="5" stroke-linecap="round"/>
+  <path d="M30 13C33 3 46-1 61 4c-3 13-18 19-31 9z" fill="#3c9a4e" stroke="#1f6331" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M34 12c6-3 12-5 19-5" fill="none" stroke="#1f6331" stroke-width="2.5" stroke-linecap="round"/>
+</svg>
