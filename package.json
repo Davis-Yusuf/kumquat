@@ -6,15 +6,136 @@
   "license": "AGPL-3.0-or-later",
   "private": true,
   "main": "src/app/main.js",
-  "imports": { "#shared/*": "./src/shared/*.js" },
-  "engines": { "node": ">=20" },
-  "scripts": { "start": "electron .", "test": "node --test test/unit/" },
-  "devDependencies": { "electron": "45.8.2", "electron-builder": "26.18.0" },
-  "dependencies": {
-    "@napi-rs/canvas": "^1.1.0", "docx": "^9.15.1", "heic-convert": "^2.1.0", "html-to-docx": "^1.8.0",
-    "html-to-text": "^10.0.1", "jszip": "^3.10.2", "mammoth": "^1.13.0", "marked": "^18.1.2", "pdf-lib": "^1.17.1",
-    "pdfjs-dist": "6.5.438", "pptxgenjs": "^4.0.1", "sharp": "^0.35.5", "turndown": "^7.2.4",
-    "turndown-plugin-gfm": "^1.0.2", "word-extractor": "^1.0.4", "xlsx": "npm:@e965/xlsx@0.20.3"
+  "imports": {
+    "#shared/*": "./src/shared/*.js"
   },
-  "overrides": { "image-size": "^2.0.3" }
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "engines": "node scripts/fetch-engines.js",
+    "start": "electron .",
+    "test": "node --test \"test/unit/**/*.test.js\"",
+    "notices": "node scripts/make-notices.js",
+    "dist": "npm run engines && npm run notices && electron-builder --linux --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "^1.1.0",
+    "docx": "^9.15.1",
+    "heic-convert": "^2.1.0",
+    "html-to-docx": "^1.8.0",
+    "html-to-text": "^10.0.1",
+    "jszip": "^3.10.2",
+    "mammoth": "^1.13.0",
+    "marked": "^18.1.2",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "6.5.438",
+    "pptxgenjs": "^4.0.1",
+    "sharp": "^0.35.5",
+    "turndown": "^7.2.4",
+    "turndown-plugin-gfm": "^1.0.2",
+    "word-extractor": "^1.0.4",
+    "xlsx": "npm:@e965/xlsx@0.20.3"
+  },
+  "overrides": {
+    "image-size": "^2.0.3"
+  },
+  "desktopName": "kumquat.desktop",
+  "homepage": "https://github.com/Davis-Yusuf/kumquat",
+  "author": {
+    "name": "Kumquat developers",
+    "email": "kumquat@localhost"
+  },
+  "build": {
+    "appId": "org.kumquat.Kumquat",
+    "productName": "Kumquat",
+    "copyright": "AGPL-3.0-or-later",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "publish": null,
+    "npmRebuild": false,
+    "electronLanguages": [
+      "en-US",
+      "en-GB"
+    ],
+    "toolsets": {
+      "appimage": "1.0.3"
+    },
+    "files": [
+      "src/**",
+      "python/**/*.py",
+      "package.json",
+      "LICENSE",
+      "assets/**",
+      "!**/__pycache__/**",
+      "!**/*.{pyc,map,md,markdown,ts,mts,cts}",
+      "THIRD_PARTY_NOTICES.md",
+      "!**/node_modules/@img/sharp-wasm32/**",
+      "!**/node_modules/@img/*{win32,darwin,linuxmusl,arm}*/**",
+      "!**/node_modules/@napi-rs/canvas-{win32,darwin,android,linux-arm}*/**",
+      "!**/node_modules/@napi-rs/canvas-linux-*-musl/**",
+      "THIRD_PARTY_NOTICES.md"
+    ],
+    "asarUnpack": [
+      "python/**",
+      "**/node_modules/sharp/**",
+      "**/node_modules/@img/**",
+      "**/node_modules/@napi-rs/**"
+    ],
+    "extraResources": [
+      {
+        "from": "vendor/engines",
+        "to": "engines",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "executableName": "kumquat",
+      "category": "Utility",
+      "icon": "assets/icon.png",
+      "synopsis": "Offline file converter",
+      "maintainer": "Kumquat developers <kumquat@localhost>",
+      "artifactName": "Kumquat-${version}-${arch}.${ext}",
+      "desktop": {
+        "entry": {
+          "StartupWMClass": "kumquat"
+        }
+      }
+    },
+    "deb": {
+      "packageName": "kumquat",
+      "artifactName": "kumquat_${version}_${arch}.${ext}",
+      "depends": [
+        "libc6 (>= 2.28)",
+        "libgtk-3-0",
+        "libnotify4",
+        "libnss3",
+        "libxss1",
+        "libxtst6",
+        "xdg-utils",
+        "libatspi2.0-0",
+        "libuuid1",
+        "libsecret-1-0",
+        "libgbm1",
+        "libasound2t64 | libasound2"
+      ],
+      "recommends": [
+        "libreoffice-writer",
+        "libreoffice-calc",
+        "libreoffice-impress"
+      ]
+    }
+  }
 }
