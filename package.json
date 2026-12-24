@@ -1,0 +1,20 @@
+{
+  "name": "kumquat",
+  "productName": "Kumquat",
+  "version": "0.1.0",
+  "description": "Offline file converter for Linux and KDE Plasma",
+  "license": "AGPL-3.0-or-later",
+  "private": true,
+  "main": "src/app/main.js",
+  "imports": { "#shared/*": "./src/shared/*.js" },
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "electron .", "test": "node --test test/unit/" },
+  "devDependencies": { "electron": "45.8.2", "electron-builder": "26.18.0" },
+  "dependencies": {
+    "@napi-rs/canvas": "^1.1.0", "docx": "^9.15.1", "heic-convert": "^2.1.0", "html-to-docx": "^1.8.0",
+    "html-to-text": "^10.0.1", "jszip": "^3.10.2", "mammoth": "^1.13.0", "marked": "^18.1.2", "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "6.5.438", "pptxgenjs": "^4.0.1", "sharp": "^0.35.5", "turndown": "^7.2.4",
+    "turndown-plugin-gfm": "^1.0.2", "word-extractor": "^1.0.4", "xlsx": "npm:@e965/xlsx@0.20.3"
+  },
+  "overrides": { "image-size": "^2.0.3" }
+}

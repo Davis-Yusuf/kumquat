@@ -1,0 +1,6 @@
+node_modules/
+dist/
+vendor/
+__pycache__/
+*.pyc
+test/out/
