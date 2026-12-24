@@ -129,10 +129,6 @@ You need Linux on x86_64, Node.js 22 or newer, `curl`, `tar` with xz support, an
 - **AppImage on Ubuntu 23.10 and newer.** AppArmor restricts user namespaces here, so the AppImage normally runs without the Chromium sandbox. The deb ships an AppArmor profile that keeps the sandbox on. For the AppImage, `docs/PACKAGING.md` shows how to write one.
 - **Dolphin drag and drop on Wayland** can fail. Use **Add files**.
 
-## Credit
-
-Kumquat is based on [Pomelo](https://github.com/zzvimalzz/pomelo) by Vimal. The conversion code comes from Pomelo. The compress feature, the PDF editor and the photo editor are left out.
-
 ## Licence
 
 Kumquat is licensed under AGPL-3.0-or-later. See [LICENSE](LICENSE). The bundled programs and libraries have their own licences, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
