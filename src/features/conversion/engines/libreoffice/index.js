@@ -7,7 +7,8 @@ const path = require('path');
 const { OFFICE } = require('../../catalog/formats');
 const { uniquePath } = require('../../engine-kit/outputs');
 const { run } = require('../../engine-kit/run');
-const { acquireProfile, releaseProfile } = require('./profiles');
+const { currentContext } = require('../../engine-kit/context');
+const { acquireProfile } = require('./profiles');
 const { withTempDir } = require('#shared/node/fs');
 const { cacheDir, profileUrl } = require('#shared/node/paths');
 const { where, findProgram, isProgram } = require('#shared/node/which');
@@ -65,9 +66,9 @@ module.exports = {
     return !!g && SO_TO[g].includes(to);
   },
   async run({ src, from, to, dir, base, engines }) {
-    const slot = await acquireProfile();
+    const root = sandboxRoot(engines.soffice);
+    const { slot, release } = await acquireProfile(root || cacheDir(), currentContext()?.signal);
     try {
-      const root = sandboxRoot(engines.soffice);
       return await withTempDir(async (work) => {
         await soffice(engines.soffice, slot, src, to, from === 'pdf' ? ['--infilter=impress_pdf_import'] : [], work);
         const made = fs.readdirSync(work).find((f) => f.toLowerCase().endsWith('.' + to));
@@ -76,6 +77,6 @@ module.exports = {
         fs.copyFileSync(path.join(work, made), out, fs.constants.COPYFILE_EXCL);
         return [out];
       }, root ? path.join(root, 'tmp') : undefined);
-    } finally { releaseProfile(slot); }
+    } finally { release(); }
   },
 };

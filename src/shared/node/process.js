@@ -3,6 +3,7 @@
 // (soffice starts soffice.bin). runCapture resolves with stdout and rejects with the program's last meaningful line when it fails.
 // Every child is tracked, so quitting in the middle of a job does not leave LibreOffice, FFmpeg or Python running.
 const { spawn } = require('child_process');
+const { helperEnv } = require('./env');
 
 const GRACE_MS = 2000;
 const children = new Set();
@@ -13,7 +14,7 @@ let watcher = null;
 const onHelpers = (fn) => { watcher = fn; };
 
 function spawnHelper(cmd, args, { cwd, env, stdio } = {}) {
-  const child = spawn(cmd, args, { cwd, stdio, detached: true, env: env && { ...process.env, ...env } });
+  const child = spawn(cmd, args, { cwd, stdio, detached: true, env: helperEnv(env) });
   if (child.pid) {
     const { pid } = child;
     children.add(child);

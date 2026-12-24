@@ -60,8 +60,12 @@ function registerIpc({ allowed, ipc = fromWindow(allowed), getWindow, conversion
   async function state() {
     conversion.detectEngines();      // so that a converter installed while Kumquat runs is found
     let menuInstalled = false;
-    try { menuInstalled = !!(await desktop().menuInstalled()); } catch (e) { log('menu state unknown:', e.message); }
-    return { engines: conversion.getEngines(), menuInstalled, outDir: savedDir(), version };
+    let menuFromPackage = false;
+    try {
+      menuFromPackage = !!(await desktop().menuFromPackage());
+      menuInstalled = !!(await desktop().menuInstalled());
+    } catch (e) { log('menu state unknown:', e.message); }
+    return { engines: conversion.getEngines(), menuInstalled, menuFromPackage, outDir: savedDir(), version };
   }
 
   const written = (file) => (produced.has(file) && fs.existsSync(file) ? file : null);

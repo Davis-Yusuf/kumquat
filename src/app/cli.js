@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The command line: reading it, and converting without a window. No Electron in here, so it is tested on its own.
+const fs = require('fs');
 const path = require('path');
 const { fileURLToPath } = require('url');
 const { Queue } = require('../features/jobs');
@@ -78,6 +79,8 @@ async function runHeadless({ files, to, outDir }, { conversion, run, say, compla
   });
   onQueue?.(queue);
   files.forEach((file, id) => {
+    // Already what was asked for (a menu entry on a mix of formats): left alone, and no failure.
+    if (conversion.extOf(file) === to && fs.existsSync(file)) return complain(`${file}: already ${to.toUpperCase()}, so it is left as it is`);
     const targets = conversion.targetsFor([file]);
     if (targets.some((t) => t.id === to)) queue.add({ id, path: file, to, outDir });
     else fail(file, `cannot be converted to ${to}${targets.length ? ` (possible: ${targets.map((t) => t.id).join(', ')})` : ''}`);

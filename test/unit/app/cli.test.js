@@ -58,3 +58,15 @@ test('headless exits 1 if any file fails, is locked or cannot become the format'
   assert.ok(r.err.includes('/c.xyz: cannot be converted to pdf'));
   assert.ok(r.err.includes('/bad.docx: damaged'));
 });
+
+test('headless: a file already in the format asked for is skipped, not a failure', async () => {
+  const out = [], err = [], ran = [];
+  const code = await runHeadless({ files: [__filename, '/x/a.pdf.docx'], to: 'js', outDir: null }, {
+    conversion: { ...conversion, targetsFor: () => [{ id: 'js' }] },
+    run: async (job) => { ran.push(job.path); return ['/x/a.js']; }, say: (l) => out.push(l), complain: (l) => err.push(l),
+  });
+  assert.strictEqual(code, 0);
+  assert.deepStrictEqual(ran, ['/x/a.pdf.docx']);
+  assert.deepStrictEqual(out, ['/x/a.js']);
+  assert.match(err.join(), /already JS, so it is left as it is/);
+});

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Desktop integration for Plasma/Dolphin: service menus, the application entry and its icons.
+// The deb also ships the service menus system-wide (scripts/make-servicemenus.js); then none are written here.
 // Writes only under $XDG_DATA_HOME (default ~/.local/share). Every file we write carries
 // X-Kumquat-Generated=true; removeMenu only deletes files that have that line.
 const fs = require('fs');
@@ -8,6 +9,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const { GROUPS, ALL_MIME_TYPES } = require('./groups.js');
 const { execValue, serialize } = require('./desktop-entry.js');
+const { helperEnv } = require('#shared/node/env');
 
 const MARK = 'X-Kumquat-Generated=true';
 const APP_ID = 'kumquat';
@@ -134,14 +136,28 @@ function rebuildSycoca() {
   for (const name of ['kbuildsycoca6', 'kbuildsycoca5']) {
     const exe = onPath(name);
     if (exe) {
-      try { spawnSync(exe, [], { stdio: 'ignore', timeout: 120000 }); } catch { /* ignore */ }
+      try { spawnSync(exe, [], { stdio: 'ignore', timeout: 120000, env: helperEnv() }); } catch { /* ignore */ }
       return;
     }
   }
 }
 
+// The service menus as [{ name, content }], without writing them.
+function serviceMenus(exec) {
+  checkExec(exec);
+  return GROUPS.map((g) => ({ name: path.basename(servicePath('', g.key)), content: serviceMenu(g, exec) }));
+}
+
+// Whether a package has put the service menus in a system data folder, where Dolphin already finds them.
+function menuFromPackage() {
+  const dirs = (process.env.XDG_DATA_DIRS || '/usr/local/share:/usr/share').split(':').filter((d) => path.isAbsolute(d));
+  return GROUPS.every((g) => dirs.some((d) => isOwnedDesktop(servicePath(d, g.key))));
+}
+
+// -> the files written: none when the package provides the menus, so that there is never a second set.
 function installMenu({ exec } = {}) {
   checkExec(exec);
+  if (menuFromPackage()) return [];
   const base = dataHome();
   const files = [
     ...GROUPS.map((g) => ({ file: servicePath(base, g.key), content: serviceMenu(g, exec), mode: 0o755 })),
@@ -184,8 +200,9 @@ function removeMenu() {
 }
 
 function menuInstalled() {
+  if (menuFromPackage()) return true;
   const base = dataHome();
   return [...GROUPS.map((g) => servicePath(base, g.key)), appPath(base)].every(isOwnedDesktop);
 }
 
-module.exports = { installMenu, removeMenu, menuInstalled };
+module.exports = { installMenu, removeMenu, menuInstalled, menuFromPackage, serviceMenus };

@@ -19,9 +19,10 @@
   </div>
 </header>
 
-<div id="settings" class="popover" role="dialog" aria-labelledby="settings-title" hidden>
+<div id="settings" class="popover" role="dialog" aria-labelledby="settings-title" tabindex="-1" hidden>
   <h2 id="settings-title">Settings</h2>
-  <label class="check"><input type="checkbox" id="menu-toggle"><span>Show “Convert with Kumquat” in Dolphin’s right-click menu</span></label>
+  <label class="check" id="menu-choice"><input type="checkbox" id="menu-toggle"><span>Show “Convert with Kumquat” in Dolphin’s right-click menu</span></label>
+  <p id="menu-package" hidden>“Convert with Kumquat” is in Dolphin’s right-click menu. Installed with the package.</p>
   <p id="menu-error" class="error-text" role="alert" hidden></p>
   <h3>Converters</h3>
   <ul id="engines" class="engines"></ul>

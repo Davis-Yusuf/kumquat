@@ -17,7 +17,7 @@
     "start": "electron .",
     "test": "node --test \"test/unit/**/*.test.js\"",
     "notices": "node scripts/make-notices.js",
-    "dist": "npm run engines && npm run notices && electron-builder --linux --x64 --publish never"
+    "dist": "npm run engines && npm run notices && node scripts/make-servicemenus.js && electron-builder --linux --x64 --publish never"
   },
   "devDependencies": {
     "electron": "45.8.2",
@@ -116,6 +116,9 @@
     },
     "deb": {
       "packageName": "kumquat",
+      "fpm": [
+        "vendor/servicemenus/=/usr/share/kio/servicemenus"
+      ],
       "artifactName": "kumquat_${version}_${arch}.${ext}",
       "depends": [
         "libc6 (>= 2.28)",

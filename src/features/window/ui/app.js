@@ -18,7 +18,7 @@ const byId = new Map();
 const targetsByExt = new Map();
 const chosen = new Map();              // group -> format id
 const expanded = new Set();            // groups showing every format
-let state = { engines: {}, menuInstalled: false, outDir: null, version: '' };
+let state = { engines: {}, menuInstalled: false, menuFromPackage: false, outDir: null, version: '' };
 let nextId = 0;
 
 // h('button', { class: 'btn', text: 'Open', onclick }, child…)
@@ -155,6 +155,7 @@ function statusContent(f) {
     }
     case 'failed': return [text(f.error, 'grow error-text'), button('Retry', () => start([f]), { 'aria-label': `Retry ${f.name}`, 'data-key': `retry-${f.id}` })];
     case 'password': return passwordForm(f, f.error, 'error-text', true);
+    case 'skipped': return [text(`Already ${f.ext.toUpperCase()}, so it is left as it is.`, 'muted')];
     default: break;
   }
   const cancelled = f.status === 'cancelled' ? [text('Cancelled', 'muted')] : [];
@@ -195,7 +196,7 @@ function chooser(key) {
 
   const pick = (ext) => {
     chosen.set(key, ext);
-    for (const f of members(key)) if (f.status === 'done' || f.status === 'failed' || f.status === 'password') Object.assign(f, { status: 'pending', outputs: [], error: null });
+    for (const f of members(key)) if (['done', 'failed', 'password', 'skipped'].includes(f.status)) Object.assign(f, { status: 'pending', outputs: [], error: null });
     render();
   };
   const radios = shown.map((t) => h('button', {
@@ -321,8 +322,17 @@ function add(paths, to = null) {
     for (const f of added) if (optionsFor(groupKey(f)).some((t) => t.ext === to)) chosen.set(groupKey(f), to);
     render();
     const wanted = added.filter((f) => isReady(f) && targetOf(f).ext === to);
+    // A file that is already in the format asked for is skipped: it must not be turned into whatever its group offers first.
+    const same = added.filter((f) => !isActive(f) && f.ext === to);
+    for (const f of same) f.status = 'skipped';
+    render();
     const not = added.filter((f) => !isActive(f) && !wanted.includes(f) && f.ext !== to);
-    if (not.length) notice(`${not.length === 1 ? not[0].name : plural(not.length)} cannot be converted to ${to.toUpperCase()}.`);
+    const who = (list) => (list.length === 1 ? list[0].name : plural(list.length));
+    const messages = [
+      same.length && `${who(same)} ${same.length === 1 ? 'is' : 'are'} already ${to.toUpperCase()} and left as ${same.length === 1 ? 'it is' : 'they are'}.`,
+      not.length && `${who(not)} cannot be converted to ${to.toUpperCase()}.`,
+    ].filter(Boolean);
+    if (messages.length) notice(messages.join(' '));
     if (wanted.length) await start(wanted);
   }).catch((e) => notice(messageOf(e)));
   return adding;
@@ -409,6 +419,8 @@ const ENGINES = [
 
 function renderSettings() {
   $('menu-toggle').checked = state.menuInstalled;
+  $('menu-choice').hidden = state.menuFromPackage;
+  $('menu-package').hidden = !state.menuFromPackage;
   $('engines').replaceChildren(...ENGINES.map(([key, name, what]) => h('li', {},
     h('span', {}, name, h('small', { text: what })),
     h('span', { class: `state ${state.engines[key] ? 'ok-text' : 'missing'}`, text: state.engines[key] ? 'Found' : 'Not found', title: state.engines[key] || '' }))));
@@ -435,7 +447,7 @@ function toggleSettings(open) {
   $('settings').hidden = !open;
   $('settings-button').setAttribute('aria-expanded', String(open));
   $('menu-error').hidden = true;
-  if (open) { refresh(); $('menu-toggle').focus(); }
+  if (open) refresh().then(() => (state.menuFromPackage ? $('settings') : $('menu-toggle')).focus());
 }
 $('settings-button').append(svg(['M4 7h9M19 7h1M4 17h1M11 17h9', 'M16 4.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5zM8 14.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z']));
 $('settings-button').addEventListener('click', () => toggleSettings(!settingsOpen()));

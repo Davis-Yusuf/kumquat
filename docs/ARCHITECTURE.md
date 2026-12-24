@@ -25,7 +25,15 @@ In this order:
    7-Zip may be called `7zz`, `7z` or `7za`.
 
 LibreOffice is never bundled. When it is missing the app still works and says what is unavailable.
-User data: Electron `userData` (`~/.config/kumquat`). LibreOffice profiles: `$XDG_CACHE_HOME/kumquat/lo-profile-N`.
+User data: Electron `userData` (`~/.config/kumquat`). LibreOffice profiles: `$XDG_CACHE_HOME/kumquat/lo-profile-N`, three, lent to one
+conversion at a time across all processes (a socket in Linux's abstract namespace, which the kernel frees when its owner ends).
+A Flatpak LibreOffice keeps them and its work files in the same folder; a Snap one in `~/snap/libreoffice/common/kumquat`, because a
+snap cannot see dot folders.
+
+Every helper gets a cleaned environment (`src/shared/node/env.js`): the entries the AppImage's AppRun adds inside `$APPDIR` are removed
+from `PATH`, `LD_LIBRARY_PATH`, `XDG_DATA_DIRS` and the like, and the user's own are kept. In the AppImage, opening a result goes
+through `src/shared/electron/shell.js` for the same reason. The shipped Python also runs with `PYTHONNOUSERSITE=1` and without
+`PYTHONHOME` or `PYTHONPATH`.
 
 ## Conversion module interface (`src/features/conversion/index.js`)
 
@@ -43,18 +51,28 @@ Errors crossing the process boundary keep `name`, `message`, `kind`. `CancelledE
     kumquat [files...]                 open the window with the files loaded
     kumquat --to=pdf files...          open the window, load the files and start converting at once
     kumquat --headless --to=pdf [--out-dir=DIR] files...   convert without a window; prints one written path per line; exit 1 if any failed
+    kumquat --help                     print the usage (also -h)
     kumquat --install-menu | --remove-menu                 add or remove the Dolphin entries and the app-menu entry
     kumquat --engines                  print the engines map as JSON
+
+A file that is already in the format of `--to` is left as it is, with a message (on stderr with `--headless`). It is not a failure and
+the other files are converted.
 
 A second start hands its files to the running window (single-instance lock).
 
 ## Dolphin and desktop integration (`src/features/desktop/index.js`)
 
-- `installMenu({ exec }) -> [paths]`, `removeMenu() -> [paths]`, `menuInstalled() -> bool`
-- Writes `$XDG_DATA_HOME/kio/servicemenus/kumquat-<group>.desktop`, `$XDG_DATA_HOME/applications/kumquat.desktop` and an icon in
+- `installMenu({ exec }) -> [paths]`, `removeMenu() -> [paths]`, `menuInstalled() -> bool`, `menuFromPackage() -> bool`,
+  `serviceMenus(exec) -> [{ name, content }]`
+- Writes `$XDG_DATA_HOME/kio/servicemenus/kumquat-<key>.desktop` (the catalog's group keys, such as `kumquat-doc.desktop`), `$XDG_DATA_HOME/applications/kumquat.desktop` and an icon in
   `$XDG_DATA_HOME/icons/hicolor/`. `exec` is `$APPIMAGE` when set, else the installed binary, or `[electron, appRoot]` from source.
-- One service-menu file per group (documents, pdf, spreadsheets, slides, images, video, audio, archives, subtitles, folders), with its MIME types,
-  `X-KDE-Submenu=Convert with Kumquat`, one action per common target (`--to=<ext> %F`) and a last "More formats…" (`%F`).
+- One service-menu file per catalog group (`doc`, `pdf`, `sheet`, `slide`, `image`, `subtitle`, `archive`, `folder`, `video`, `audio`), with its
+  MIME types, `X-KDE-Submenu=Convert with Kumquat`, one action per common target (`--to=<ext> %F`) and a last "More formats…" (`%F`).
+  A target is offered when every format of the group can become it or already is it (see "Command line" for those that already are).
+- The deb installs the same menus in `/usr/share/kio/servicemenus`, running `/opt/Kumquat/kumquat`; `scripts/make-servicemenus.js` writes
+  them at build time. When they are there, nothing is written to the user's folder and Settings says "Installed with the package".
+  Menus a user added earlier with the AppImage have the same file names, so they take the place of the package's (no duplicates);
+  `kumquat --remove-menu` removes them.
 - Service menus in a user's home must be executable (mode 0755) or Plasma refuses them.
 
 ## Window (`src/features/window/`)
@@ -69,7 +87,7 @@ Preload API, `window.kumquat`:
 - `convert({ items: [{ id, path, to, password? }], outDir }) -> void`, `cancel(id)`, `cancelAll()`
 - `onJob(cb)`: `{ id, state: 'queued'|'running'|'done'|'failed'|'cancelled'|'password', progress: 0..1|null, outputs, error }`
 - `openFile(path)`, `showInFolder(path)`: only for paths this run has produced
-- `getState() -> { engines, menuInstalled, outDir, version }`, `setOutDir(dir|null)`, `setMenuInstalled(bool)`
+- `getState() -> { engines, menuInstalled, menuFromPackage, outDir, version }`, `setOutDir(dir|null)`, `setMenuInstalled(bool)`
 - `onAddFiles(cb)`: `{ paths, to }` from the command line or a second start
 
 `src/features/jobs/queue.js`: at most `min(3, cpus)` jobs at once, video one at a time. Emits the `onJob` events.

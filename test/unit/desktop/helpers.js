@@ -7,11 +7,12 @@ const path = require('path');
 // Temporary XDG_DATA_HOME and HOME, PATH emptied (so no real kbuildsycoca runs). Restored by t.after.
 function sandbox(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'kumquat-desktop-'));
-  const saved = { XDG_DATA_HOME: process.env.XDG_DATA_HOME, HOME: process.env.HOME, PATH: process.env.PATH };
+  const saved = { XDG_DATA_HOME: process.env.XDG_DATA_HOME, HOME: process.env.HOME, PATH: process.env.PATH, XDG_DATA_DIRS: process.env.XDG_DATA_DIRS };
   const data = path.join(root, 'data');
   process.env.XDG_DATA_HOME = data;
   process.env.HOME = path.join(root, 'home');
   process.env.PATH = '';
+  process.env.XDG_DATA_DIRS = path.join(root, 'system');      // not the machine's own, where a package may have put menus
   t.after(() => {
     for (const [k, v] of Object.entries(saved)) {
       if (v === undefined) delete process.env[k];

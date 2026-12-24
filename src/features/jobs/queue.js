@@ -12,7 +12,7 @@ const PLAIN = {
   ENOENT: 'The file is no longer there',
 };
 // PasswordError kinds that typing a (different) password can fix.
-const ASKABLE = new Set(['needed', 'wrong', 'ascii']);
+const ASKABLE = new Set(['needed', 'wrong']);
 
 class Queue {
   // run(job, { signal, onProgress }) -> [paths written]. isVideo(job): whether the job must not run beside another video.

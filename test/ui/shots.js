@@ -23,7 +23,7 @@ async function main() {
   const engines = { soffice: '/usr/bin/soffice', pandoc: '/usr/bin/pandoc', pdf: '/usr/bin/python3', ocr: null, unlock: '/usr/bin/python3', heic: null, ffmpeg: '/usr/bin/ffmpeg', sevenZip: '/usr/bin/7z' };
   const conversion = fakeConversion(engines);
   const converter = fakeConverter();
-  let win, ipc, menu = false, saved = {};
+  let win, ipc, menu = false, fromPackage = false, saved = {};
   const opened = [];
   const queue = new Queue({ run: createRun(converter), isVideo: (j) => j.path.endsWith('.mp4'), concurrency: 3, onJob: (job) => { ipc.noteJob(job); win.webContents.send('job', job); } });
   ipc = registerIpc({
@@ -31,7 +31,7 @@ async function main() {
     settings: { get: () => saved, set: (p) => { saved = { ...saved, ...p }; } },
     dialog: { showOpenDialog: async () => ({ canceled: true, filePaths: [] }) },
     shell: { openPath: async (p) => { opened.push(p); return ''; }, showItemInFolder: (p) => opened.push(p) },
-    desktop: () => ({ menuInstalled: () => menu, installMenu: () => { menu = true; }, removeMenu: () => { menu = false; } }),
+    desktop: () => ({ menuFromPackage: () => fromPackage, menuInstalled: () => menu, installMenu: () => { menu = true; }, removeMenu: () => { menu = false; } }),
   });
   win = createWindow({ page: PAGE, preload: PRELOAD, width: 1000, height: 720 });
   const problems = [];
@@ -142,6 +142,27 @@ async function main() {
   await shot('settings');
   await key('Escape');
   assert.ok(await js('document.querySelector("#settings").hidden && document.activeElement.id === "settings-button"'));
+
+  // the menu a package installed is stated, not switched
+  fromPackage = true;
+  await click('#settings-button');
+  await until('!document.querySelector("#menu-package").hidden && document.querySelector("#menu-choice").hidden', 'the package note');
+  assert.ok(await js('document.querySelector("#menu-choice").offsetParent === null'), 'the switch is still shown');
+  await shot('settings-package');
+  await key('Escape');
+  fromPackage = false;
+
+  // "Convert to PNG" on a PNG, alone and in a mix: left as it is, with words that say so, and the rest still converts
+  await clear();
+  add([make('already.png', 4000)], 'png');
+  await until('document.body.textContent.includes("Already PNG, so it is left as it is.")', 'the skipped picture');
+  assert.ok(await js('document.querySelector("#notice").textContent.includes("already.png is already PNG")'));
+  assert.ok(await js('document.querySelector("#convert").disabled'), 'a skipped file can still be converted by the button');
+  await clear();
+  add([make('same.png', 4000), make('other.jpg', 4000)], 'png');
+  await until('document.body.textContent.includes("Saved as other.png") && document.body.textContent.includes("Already PNG")', 'the mixed pictures');
+  assert.ok(!(await js('document.body.textContent.includes("failed")')));
+  await clear();
 
   engines.soffice = null;
   add([mixed[0]]);

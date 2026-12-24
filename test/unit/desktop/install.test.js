@@ -214,3 +214,18 @@ test('desktop-file-validate: the application entry is clean and service menus on
   const r = spawnSync('desktop-file-validate', [appFile(data)], { encoding: 'utf8', env });
   assert.equal(r.status, 0, `${r.stdout}${r.stderr}`);
 });
+
+test('menus from the package are noticed, and no second set is written', (t) => {
+  const { root, data } = sandbox(t);
+  const dir = path.join(root, 'system', 'kio', 'servicemenus');
+  fs.mkdirSync(dir, { recursive: true });
+  assert.equal(desktop.menuFromPackage(), false);
+  for (const { name, content } of desktop.serviceMenus(['/opt/Kumquat/kumquat'])) fs.writeFileSync(path.join(dir, name), content);
+  assert.deepEqual(fs.readdirSync(dir).sort(), GROUPS.map((g) => `kumquat-${g.key}.desktop`).sort());
+  assert.equal(desktop.menuFromPackage(), true);
+  assert.equal(desktop.menuInstalled(), true);
+  assert.deepEqual(desktop.installMenu({ exec: EXEC }), []);
+  assert.equal(fs.existsSync(data), false);
+  assert.deepEqual(desktop.removeMenu(), []);
+  assert.equal(fs.readdirSync(dir).length, GROUPS.length);
+});

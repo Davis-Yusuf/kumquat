@@ -5,6 +5,7 @@ const path = require('path');
 const childProcess = require('child_process');
 const { run } = require('./run');
 const log = require('#shared/node/log');
+const { helperEnv } = require('#shared/node/env');
 const { engineRoots, scriptPath } = require('#shared/node/paths');
 const { where, isProgram } = require('#shared/node/which');
 
@@ -20,10 +21,17 @@ function pythons() {
   return [process.env.KUMQUAT_PYTHON, ...shipped, where('python3')].filter((p) => p && isProgram(p));
 }
 
+// The shipped Python sees only its own packages: nothing of the user's site folder, PYTHONHOME or PYTHONPATH. Another Python is the
+// user's to set up, and may well have the packages in just those places.
+function pythonEnv(py) {
+  const shipped = engineRoots().some((r) => py.startsWith(path.join(r, 'python') + path.sep));
+  return shipped ? { PYTHONNOUSERSITE: '1', PYTHONHOME: undefined, PYTHONPATH: undefined } : {};
+}
+
 function askPython(py) {
   const started = Date.now();
   try {
-    return JSON.parse(childProcess.execFileSync(py, ['-W', 'ignore', '-c', PROBE, ...MODULES], { timeout: 30000, stdio: ['ignore', 'pipe', 'ignore'], encoding: 'utf8' }));
+    return JSON.parse(childProcess.execFileSync(py, ['-W', 'ignore', '-c', PROBE, ...MODULES], { timeout: 30000, env: helperEnv(pythonEnv(py)), stdio: ['ignore', 'pipe', 'ignore'], encoding: 'utf8' }));
   } catch {
     return {};
   } finally {
@@ -67,7 +75,7 @@ function timeoutFor(src) {
 // Runs python/<script> with `python`. The time limit comes from the size of `src`, unless `timeout` is given. input: written to the script's standard input.
 function runHelper(python, script, args, { src, onProgress, timeout, input } = {}) {
   // PYTHONSAFEPATH (Python 3.11+) would keep the script's own folder off sys.path, and the scripts import their neighbours from it.
-  return run(python, ['-W', 'ignore', scriptPath(script), ...args], { timeout: timeout ?? timeoutFor(src), onLine: progressReader(onProgress), env: { PYTHONSAFEPATH: '' }, input });
+  return run(python, ['-W', 'ignore', scriptPath(script), ...args], { timeout: timeout ?? timeoutFor(src), onLine: progressReader(onProgress), env: { ...pythonEnv(python), PYTHONSAFEPATH: '' }, input });
 }
 
-module.exports = { findPython, forgetPythons, runHelper, progressReader, timeoutFor };
+module.exports = { findPython, forgetPythons, runHelper, progressReader, timeoutFor, pythonEnv };

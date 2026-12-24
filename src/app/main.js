@@ -41,11 +41,12 @@ function start() {
 
 const loadDesktop = () => require('../features/desktop');
 // How the desktop entries start Kumquat.
-const launcher = () => process.env.APPIMAGE || (app.isPackaged ? process.execPath : [process.execPath, APP_ROOT]);
+const launcher = () => (process.env.APPIMAGE ? [process.env.APPIMAGE] : app.isPackaged ? [process.execPath] : [process.execPath, APP_ROOT]);
 
 async function menuCommand(command) {
   const desktop = loadDesktop();
   const paths = command === 'install-menu' ? await desktop.installMenu({ exec: launcher() }) : await desktop.removeMenu();
+  if (command === 'install-menu' && desktop.menuFromPackage()) return 'The menu is already installed with the package.\n';
   return paths.map((p) => `${p}\n`).join('');
 }
 
@@ -76,6 +77,7 @@ function windowed() {
 
   const { log, userDataFile, createSettings, conversion, converter, Queue, createRun } = start();
   const { createWindow, registerIpc, PAGE, PRELOAD } = require('../features/window');
+  const { cleanShell } = require('#shared/electron/shell');
   const settings = createSettings(userDataFile('settings.json'));
   let win = null;
   let ready = false;                 // the page has loaded and listens
@@ -97,7 +99,7 @@ function windowed() {
   });
   const ipc = registerIpc({
     allowed: (sender) => !!win && !win.isDestroyed() && sender === win.webContents,
-    getWindow: () => win, conversion, converter, queue, settings, dialog, shell,
+    getWindow: () => win, conversion, converter, queue, settings, dialog, shell: cleanShell(shell),
     version: app.getVersion(), desktop: loadDesktop, exec: launcher(), log,
   });
 
