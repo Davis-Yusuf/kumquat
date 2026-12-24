@@ -29,7 +29,7 @@ function withBase(html, href) {
 
 async function htmlToDocx(html) {
   const HTMLtoDOCX = require('html-to-docx');
-  html = html.replace(/<img\b[^>]*\bsrc\s*=\s*["']https?:[^>]*>/gi, '');     // html-to-docx would download remote images
+  html = html.replace(/<img\b(?![^>]*\bsrc\s*=\s*["']?data:)[^>]*>/gi, '');   // html-to-docx would download remote images, so only embedded ones go in
   const out = await HTMLtoDOCX(html, null, { table: { row: { cantSplit: true } }, footer: false, pageNumber: false });
   return Buffer.from(out);
 }

@@ -204,7 +204,14 @@ async function extractToFolder(src, from, outDir, base, engines, report) {
     if (!entries.length) throw new Error('The archive is empty');
     const single = entries.length === 1 && fs.lstatSync(path.join(work, entries[0])).isDirectory();
     const out = uniquePath(outDir, single ? entries[0] : base, '');
-    fs.cpSync(single ? path.join(work, entries[0]) : work, out, { recursive: true, verbatimSymlinks: true });   // links stay relative
+    if (single) fs.cpSync(path.join(work, entries[0]), out, { recursive: true, verbatimSymlinks: true });        // links stay relative
+    else {
+      // The temporary folder is private, and copying it would pass that on: the new folder keeps the mode it was made with.
+      fs.mkdirSync(out);
+      const { mode } = fs.statSync(out);
+      fs.cpSync(work, out, { recursive: true, verbatimSymlinks: true });
+      fs.chmodSync(out, mode & 0o7777);
+    }
     return out;
   });
 }

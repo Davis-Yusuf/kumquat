@@ -13,6 +13,22 @@ const { withTempDir, withTempFile } = require('#shared/node/fs');
 const log = require('#shared/node/log');
 
 // onProgress(fraction 0..1) is forwarded by engines that can report it (video/audio); for a two-step chain it is split in half.
+// The window and --headless show this message as it is: the name "FolderError" says it is already in plain words.
+const folderError = (code, message) => Object.assign(new Error(message), { name: 'FolderError', code });
+
+// Said before converting: each engine would otherwise fail with an error of its own.
+function assertWritable(dir) {
+  try { fs.accessSync(dir, fs.constants.W_OK | fs.constants.X_OK); } catch (e) {
+    if (['EACCES', 'EPERM', 'EROFS'].includes(e.code)) {
+      throw folderError('EACCES', `Kumquat is not allowed to write to the folder "${dir}". Choose another folder to save to`);
+    }
+  }
+}
+
+// A helper program reports a full disk only in its text.
+const isFull = (e) => e.code === 'ENOSPC' || /ENOSPC|No space left on (the )?device|not enough space on the disk/i.test(e.message);
+const fullError = (dir) => folderError('ENOSPC', `There is no space left to save to the folder "${dir}" (or in the temporary folder). Free some space and try again`);
+
 async function runPlan(plan, src, dir, base, onProgress) {
   const engines = getEngines();
   if (plan.length === 1) return plan[0].engine.run({ src, from: plan[0].from, to: plan[0].to, dir, base, engines, onProgress });
@@ -37,6 +53,7 @@ async function convertFile(src, to, { onProgress, signal, outDir, password } = {
   const size = from === 'folder' ? 0 : fs.statSync(src).size;
   if (from !== 'folder' && size === 0) throw new Error('This file is empty');
   if (signal?.aborted) throw new CancelledError();
+  assertWritable(dir);
 
   const started = Date.now();
   const what = `${from} to ${to}, ${(size / 1048576).toFixed(1)} MB`;
@@ -68,7 +85,7 @@ async function convertFile(src, to, { onProgress, signal, outDir, password } = {
     return outs;
   } catch (e) {
     log(e instanceof CancelledError ? 'cancelled' : 'failed', 'converting', what, 'after', log.took(started));
-    throw e;
+    throw !(e instanceof CancelledError) && isFull(e) ? fullError(dir) : e;
   } finally {
     releaseOutputs(ctx.outputs);
   }

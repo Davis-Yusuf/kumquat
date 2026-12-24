@@ -15,6 +15,13 @@ Never overwrite or change the user's original file.
 - **conversion worker** (`src/features/conversion/worker.js`): Electron utility process, reached through `src/app/converter.js`.
 - **helpers**: ffmpeg, 7zz, pandoc, soffice, python. Each is started by the worker in its own process group, so a cancel kills the group.
 
+## No network
+
+Nothing may leave the machine, DNS lookups included. `src/shared/electron/offline.js` gives Chromium its switches (no name resolves,
+no proxy, no background traffic), and every session must be passed to `noDictionaries`, or Chromium downloads spellchecker
+dictionaries. Helpers are outside Chromium, so each engine that could fetch something is kept offline itself (Pandoc, FFmpeg).
+`test/integration/conversion/offline.test.js` checks this under `strace`.
+
 ## Where helper programs are found (`src/shared/node/paths.js`, `which.js`)
 
 In this order:
@@ -44,7 +51,8 @@ through `src/shared/electron/shell.js` for the same reason. The shipped Python a
 - `probeLocked(file) -> null | 'needed' | 'unsupported' | 'engine'`, `checkPassword(file, Buffer) -> bool`
 - `explainNoTargets(files) -> string`
 
-Errors crossing the process boundary keep `name`, `message`, `kind`. `CancelledError` and `PasswordError` are the named ones.
+Errors crossing the process boundary keep `name`, `message`, `kind`. `CancelledError`, `PasswordError` and `FolderError` are the named
+ones. A `FolderError` (an output folder that cannot be written to, or a full disk) is shown as it is: it is in plain words and names the folder.
 
 ## Command line (`src/app/cli.js`)
 
@@ -52,6 +60,7 @@ Errors crossing the process boundary keep `name`, `message`, `kind`. `CancelledE
     kumquat --to=pdf files...          open the window, load the files and start converting at once
     kumquat --headless --to=pdf [--out-dir=DIR] files...   convert without a window; prints one written path per line; exit 1 if any failed
     kumquat --help                     print the usage (also -h)
+    kumquat --version                  print the version
     kumquat --install-menu | --remove-menu                 add or remove the Dolphin entries and the app-menu entry
     kumquat --engines                  print the engines map as JSON
 
@@ -69,6 +78,7 @@ A second start hands its files to the running window (single-instance lock).
 - One service-menu file per catalog group (`doc`, `pdf`, `sheet`, `slide`, `image`, `subtitle`, `archive`, `folder`, `video`, `audio`), with its
   MIME types, `X-KDE-Submenu=Convert with Kumquat`, one action per common target (`--to=<ext> %F`) and a last "More formats…" (`%F`).
   A target is offered when every format of the group can become it or already is it (see "Command line" for those that already are).
+- The app entry never lists `inode/directory` and has `InitialPreference=0`, so Kumquat does not become the default for folders.
 - The deb installs the same menus in `/usr/share/kio/servicemenus`, running `/opt/Kumquat/kumquat`; `scripts/make-servicemenus.js` writes
   them at build time. When they are there, nothing is written to the user's folder and Settings says "Installed with the package".
   Menus a user added earlier with the AppImage have the same file names, so they take the place of the package's (no duplicates);

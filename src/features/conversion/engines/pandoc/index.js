@@ -17,7 +17,7 @@ module.exports = {
     const out = uniquePath(dir, base, to);
     // Pandoc downloads remote images by itself. Point its proxy at a dead port so nothing ever leaves the machine;
     // local images next to the file still work (cwd is the source folder).
-    const offline = { http_proxy: 'http://127.0.0.1:9', https_proxy: 'http://127.0.0.1:9', HTTP_PROXY: 'http://127.0.0.1:9', HTTPS_PROXY: 'http://127.0.0.1:9' };
+    const offline = { http_proxy: 'http://127.0.0.1:9', https_proxy: 'http://127.0.0.1:9', HTTP_PROXY: 'http://127.0.0.1:9', HTTPS_PROXY: 'http://127.0.0.1:9', no_proxy: undefined, NO_PROXY: undefined };   // no host is exempt
     await run(engines.pandoc, ['-f', PD_READ[from], '-t', fmt, ...flags, '-o', out, src], { timeout: 120000, cwd: path.dirname(src), env: offline });
     return [out];
   },

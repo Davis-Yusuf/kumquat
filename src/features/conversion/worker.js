@@ -6,6 +6,12 @@
 // pdf.js takes an Electron process other than the main one for a web page, and then looks for a browser's worker and canvas.
 delete process.type;
 
+// sharp warns on every start under Electron on Linux, to no effect here. That one warning is dropped; all others are shown.
+const emitWarning = process.emitWarning;
+process.emitWarning = (warning, ...rest) => {
+  if (rest[0]?.code !== 'SharpElectronLinux') emitWarning.call(process, warning, ...rest);
+};
+
 const path = require('path');
 const conversion = require('./index');
 const { useEngines } = require('./engines/registry');

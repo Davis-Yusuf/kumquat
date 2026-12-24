@@ -8,6 +8,8 @@ Kumquat converts files from one format to another on your own computer. Nothing 
 
 ![Kumquat window in dark mode after a conversion](docs/images/done-dark.png)
 
+![The Convert with Kumquat menu in Dolphin](docs/images/dolphin-menu.png)
+
 ## What converts to what
 
 Kumquat offers only the targets that its installed programs can make. Some pairs need LibreOffice (see Installing). Targets are listed in the order Kumquat offers them.
@@ -63,16 +65,19 @@ RAR files can only be read. Kumquat cannot write RAR.
 
 ## How to use it
 
-**Window.** Open Kumquat from the app menu, or run `kumquat`. Drop files on the window, or click **Choose files**. After the files load, **Add files** adds more. Each group of files shows the targets they all share. Click **More** for the rest. Pick **Save to**, then click **Convert**. Kumquat writes new files and never changes your originals.
+**Window.** Open Kumquat from the app menu, or run `kumquat`. Drop files on the window, or click **Choose files**. After the files load, **Add files** adds more. Each group shows the targets they all share. Click **More** for the rest. Pick **Save to**, then click **Convert**. Kumquat writes new files and never changes your originals.
 
-**Dolphin right-click menu.** Run `kumquat --install-menu` once. Then right-click files in Dolphin and choose **Convert with Kumquat**. Each file type has its own submenu. **More formats…** opens the window with the files loaded. Run `kumquat --remove-menu` to remove the entries.
+**Dolphin right-click menu.** Right-click files in Dolphin and choose **Convert with Kumquat**. Each file type has its own submenu. **More formats…** opens the window with the files loaded.
+
+The deb already installs this menu. With the AppImage, turn it on with the switch in **Settings**, or run the AppImage once with `--install-menu`. Remove it with the same switch or with `--remove-menu`.
 
 **Dragging from Dolphin.** A drag from Dolphin can fail on Wayland (KDE bug 484018). If it does, use **Add files** instead.
 
 **Command line.** Examples:
 
     kumquat --to=pdf report.docx                 # open the window and convert at once
-    kumquat --headless --to=png --out-dir=~/Pictures/out photo.heic
+    mkdir -p "$HOME/Pictures/out"                # the folder for --out-dir must exist
+    kumquat --headless --to=png --out-dir="$HOME/Pictures/out" photo.heic
     kumquat --headless --to=mp3 *.flac           # no window; prints each written file
     kumquat --engines                            # list the programs Kumquat found
 

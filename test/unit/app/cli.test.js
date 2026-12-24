@@ -70,3 +70,7 @@ test('headless: a file already in the format asked for is skipped, not a failure
   assert.deepStrictEqual(out, ['/x/a.js']);
   assert.match(err.join(), /already JS, so it is left as it is/);
 });
+
+test('--version is a command of its own', () => {
+  assert.equal(require('../../../src/app/cli').parseArgs(['--version']).command, 'version');
+});

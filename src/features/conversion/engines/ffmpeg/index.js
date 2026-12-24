@@ -89,7 +89,8 @@ function encode(bin, src, options, out, onProgress) {
       if (currentContext()?.signal?.aborted) { fs.rmSync(out, { force: true }); return reject(new CancelledError()); }
       if (code === 0 && fs.existsSync(out)) return resolve([out]);
       fs.rmSync(out, { force: true });
-      reject(new Error(tail.filter((l) => !/^(frame|size|time|bitrate|speed|progress)=/.test(l)).pop() || `ffmpeg exited with code ${code}`));
+      const full = tail.find((l) => /No space left on device/.test(l));      // FFmpeg says this some lines before its last one
+      reject(new Error(full || tail.filter((l) => !/^(frame|size|time|bitrate|speed|progress)=/.test(l)).pop() || `ffmpeg exited with code ${code}`));
     });
   });
 }

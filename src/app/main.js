@@ -2,8 +2,9 @@
 // Kumquat's entry point (package.json "main"): reads the command line, starts the features and connects them. Features never import
 // each other; what one needs from another is handed in here. Nothing is converted in this process.
 const path = require('path');
-const { app, dialog, shell, utilityProcess } = require('electron');
+const { app, dialog, session, shell, utilityProcess } = require('electron');
 const { USAGE, userArgs, parseArgs, runHeadless } = require('./cli');
+const { goOffline, noDictionaries } = require('../shared/electron/offline');
 
 const APP_ROOT = path.join(__dirname, '..', '..');
 const cli = parseArgs(userArgs(process.argv, app.isPackaged));
@@ -11,6 +12,7 @@ const cli = parseArgs(userArgs(process.argv, app.isPackaged));
 app.setName('Kumquat');
 if (!app.commandLine.hasSwitch('user-data-dir')) app.setPath('userData', path.join(app.getPath('appData'), 'kumquat'));
 app.setDesktopName?.('kumquat.desktop');
+goOffline(app);
 
 // exits once what was written has reached a pipe
 function finish(code, text = '', stream = process.stdout) {
@@ -61,6 +63,7 @@ async function headless() {
   });
   app.on('will-quit', () => converter.stop());
   await app.whenReady();
+  noDictionaries(session.defaultSession);
   conversion.detectEngines();
   const code = await runHeadless(cli, {
     conversion, run: createRun(converter), onQueue: (q) => { queue = q; },
@@ -138,6 +141,7 @@ function windowed() {
   app.on('window-all-closed', () => app.quit());
 
   app.whenReady().then(() => {
+    noDictionaries(session.defaultSession);
     log(`--- started v${app.getVersion()}`);
     conversion.detectEngines();
     addFiles(cli.files, cli.to);
@@ -164,6 +168,7 @@ if (cli.command === 'headless') {
 
 if (cli.command === 'error') finish(2, `${cli.error}\n\n${USAGE}`, process.stderr);
 else if (cli.command === 'help') finish(0, USAGE);
+else if (cli.command === 'version') finish(0, `Kumquat ${app.getVersion()}\n`);
 else if (cli.command === 'engines') {
   try { finish(0, `${JSON.stringify(require('../features/conversion').detectEngines(), null, 2)}\n`); } catch (e) { failed(e); }
 } else if (cli.command === 'install-menu' || cli.command === 'remove-menu') menuCommand(cli.command).then((text) => finish(0, text), failed);

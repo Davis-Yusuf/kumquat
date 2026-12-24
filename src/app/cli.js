@@ -13,6 +13,7 @@ const USAGE = `Usage:
   kumquat --install-menu             add the Dolphin right-click and app menu entries
   kumquat --remove-menu              remove them
   kumquat --engines                  print the converters found, as JSON
+  kumquat --version                  print the version
   kumquat --help                     print this text
 `;
 
@@ -32,7 +33,7 @@ function userArgs(argv, isPackaged) {
   return all;
 }
 
-// -> { command: 'window' | 'headless' | 'install-menu' | 'remove-menu' | 'engines' | 'help' | 'error', files, to, outDir, error }
+// -> { command: 'window' | 'headless' | 'install-menu' | 'remove-menu' | 'engines' | 'help' | 'version' | 'error', files, to, outDir, error }
 function parseArgs(args, cwd = process.cwd()) {
   const result = { command: 'window', files: [], to: null, outDir: null, error: null };
   const fail = (error) => ({ ...result, command: 'error', error });
@@ -44,7 +45,7 @@ function parseArgs(args, cwd = process.cwd()) {
       const eq = arg.indexOf('=');
       const name = eq < 0 ? arg : arg.slice(0, eq);
       const value = eq < 0 ? null : arg.slice(eq + 1);
-      if (['--headless', '--install-menu', '--remove-menu', '--engines', '--help', '-h'].includes(name) && value === null) commands.push(name === '-h' ? 'help' : name.slice(2));
+      if (['--headless', '--install-menu', '--remove-menu', '--engines', '--help', '-h', '--version'].includes(name) && value === null) commands.push(name === '-h' ? 'help' : name.slice(2));
       else if (name === '--to' && value && /^[a-z0-9]{1,8}$/i.test(value)) result.to = value.toLowerCase();
       else if (name === '--out-dir' && value) result.outDir = path.resolve(cwd, value);
       else return fail(`Unknown or incomplete option: ${arg}`);
@@ -53,6 +54,7 @@ function parseArgs(args, cwd = process.cwd()) {
     }
   }
   if (commands.includes('help')) return { ...result, command: 'help' };
+  if (commands.includes('version')) return { ...result, command: 'version' };
   if (commands.length > 1) return fail('Use only one of --headless, --install-menu, --remove-menu and --engines');
   if (commands.length) result.command = commands[0];
   if (result.command === 'headless' && (!result.to || !result.files.length)) return fail('--headless needs --to=FORMAT and at least one file');

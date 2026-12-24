@@ -2,6 +2,7 @@
 // The one app window: the native title bar, a sandboxed page, no network and no permissions.
 const { BrowserWindow, Menu, nativeTheme, session } = require('electron');
 const { lockNavigation, blockNetwork } = require('#shared/electron/windows');
+const { noDictionaries } = require('#shared/electron/offline');
 
 const background = () => (nativeTheme.shouldUseDarkColors ? '#202326' : '#eff0f1');
 
@@ -9,6 +10,7 @@ function createWindow({ page, preload, icon, width = 900, height = 660, show = t
   Menu.setApplicationMenu(null);
   const ses = session.fromPartition('kumquat-window');
   blockNetwork(ses);
+  noDictionaries(ses);
   ses.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
   const win = new BrowserWindow({
     width, height, minWidth: 480, minHeight: 420, title: 'Kumquat', icon, show: false, backgroundColor: background(), useContentSize: true,

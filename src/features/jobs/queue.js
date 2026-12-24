@@ -92,6 +92,7 @@ class Queue {
     } catch (e) {
       if (signal.aborted || e.name === 'CancelledError') result = ['cancelled'];
       else if (e.name === 'PasswordError' && ASKABLE.has(e.kind)) result = ['password', { error: e.message }];
+      else if (e.name === 'FolderError') result = ['failed', { error: e.message }];      // already plain, and it names the folder
       else result = ['failed', { error: PLAIN[e.code] || e.message || 'The conversion failed' }];
     }
     job.password?.fill(0);

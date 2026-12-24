@@ -10,6 +10,7 @@ function offlineSession() {
   if (!printSession) {
     printSession = require('electron').session.fromPartition('kumquat-print');
     require('#shared/electron/windows').blockNetwork(printSession);
+    require('#shared/electron/offline').noDictionaries(printSession);
   }
   return printSession;
 }

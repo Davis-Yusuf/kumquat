@@ -77,7 +77,8 @@ test('application entry: names, categories, keywords, WM class, MIME list, no de
   assert.ok(main.Keywords.endsWith(';'));
   assert.equal(main.StartupWMClass, 'kumquat');
   assert.ok(main.MimeType.includes('application/pdf;'));
-  assert.ok(main.MimeType.includes('inode/directory;'));
+  assert.ok(!main.MimeType.includes('inode/directory'), 'Kumquat never becomes the default for folders');
+  assert.equal(main.InitialPreference, '0');
   assert.ok(main.Exec.endsWith(' %F'));
   assert.equal(main[MARK.split('=')[0]], 'true');
   assert.equal(fs.existsSync(path.join(data, 'applications', 'mimeapps.list')), false);

@@ -72,7 +72,9 @@ function appEntry(exec) {
       ['Keywords', 'convert;converter;file;pdf;word;excel;powerpoint;image;video;audio;archive;'],
       ['StartupNotify', 'true'],
       ['StartupWMClass', APP_ID],
-      ['MimeType', `${ALL_MIME_TYPES.join(';')};`],
+      // Folders are left out, so that Kumquat can never become the program that opens them. Their service menu stays.
+      ['MimeType', `${ALL_MIME_TYPES.filter((type) => type !== 'inode/directory').join(';')};`],
+      ['InitialPreference', '0'],                       // offered under "Open With", never ahead of a viewer
       ['X-Kumquat-Generated', 'true'],
     ],
   }]);

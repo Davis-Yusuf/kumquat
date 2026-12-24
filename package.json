@@ -110,7 +110,8 @@
       "artifactName": "Kumquat-${version}-${arch}.${ext}",
       "desktop": {
         "entry": {
-          "StartupWMClass": "kumquat"
+          "StartupWMClass": "kumquat",
+          "InitialPreference": "0"
         }
       }
     },
