@@ -1,0 +1,61 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kumquat</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img src="../../../../assets/icon.svg" alt="" width="24" height="24"><h1>Kumquat</h1></div>
+  <div class="tools">
+    <button type="button" id="add-files" class="btn" hidden>Add files</button>
+    <button type="button" id="add-folder" class="btn" hidden>Add folder</button>
+    <button type="button" id="clear" class="btn quiet" hidden>Clear list</button>
+    <button type="button" id="settings-button" class="btn quiet icon-only" aria-label="Settings" title="Settings" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings"></button>
+  </div>
+</header>
+
+<div id="settings" class="popover" role="dialog" aria-labelledby="settings-title" hidden>
+  <h2 id="settings-title">Settings</h2>
+  <label class="check"><input type="checkbox" id="menu-toggle"><span>Show “Convert with Kumquat” in Dolphin’s right-click menu</span></label>
+  <p id="menu-error" class="error-text" role="alert" hidden></p>
+  <h3>Converters</h3>
+  <ul id="engines" class="engines"></ul>
+  <div id="office-help" class="help" hidden></div>
+  <p class="about"><span id="version"></span><br>Free software under the GNU AGPL, version 3 or later.<br>Based on Pomelo by zzvimalzz.</p>
+</div>
+
+<main id="main">
+  <section id="empty" class="drop" aria-labelledby="drop-title">
+    <img src="../../../../assets/icon.svg" alt="" width="72" height="72">
+    <h2 id="drop-title">Drop files here</h2>
+    <p>Documents, pictures, music, videos and more. Everything stays on this computer.</p>
+    <div class="drop-buttons">
+      <button type="button" id="choose-files" class="btn primary">Choose files</button>
+      <button type="button" id="choose-folder" class="btn">Choose a folder</button>
+    </div>
+  </section>
+  <p id="office-banner" class="banner" hidden></p>
+  <div id="groups"></div>
+</main>
+
+<p id="notice" class="notice" role="status" hidden></p>
+
+<footer class="bottom" id="bottom" hidden>
+  <div class="save">
+    <label for="save-to">Save to</label>
+    <select id="save-to"></select>
+  </div>
+  <div class="actions">
+    <span id="summary" class="summary" role="status"></span>
+    <button type="button" id="cancel-all" class="btn" hidden>Cancel all</button>
+    <button type="button" id="convert" class="btn primary">Convert</button>
+  </div>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>
