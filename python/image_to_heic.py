@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Pomelo helper: write HEIC (HEVC in HEIF) with pillow-heif, which bundles libheif and the x265 encoder.
+"""Kumquat helper: write HEIC (HEVC in HEIF) with pillow-heif, which bundles libheif and the x265 encoder.
 
 usage: python image_to_heic.py <input image> <output.heic>
 Prints OK; a one-line reason on stderr otherwise (exit 1 failed, 2 pillow-heif is not installed).

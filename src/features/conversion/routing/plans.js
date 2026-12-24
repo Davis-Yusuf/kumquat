@@ -2,7 +2,7 @@
 // Routing: for a (from, to) pair, which engines can do it and in which order to try them, including the pairs that need an
 // intermediate format. Pure given the engines map, so it can be tested under any combination of installed engines.
 const { extsInGroup, OFFICE } = require('../catalog/formats');
-const { getEngines, libreoffice, pandoc, pdfPython, heicPython, ffmpeg, archive, oxipng, subtitle, builtin } = require('../engines/registry');
+const { getEngines, libreoffice, pandoc, pdfPython, heicPython, ffmpeg, archive, subtitle, builtin } = require('../engines/registry');
 
 // Targets where look and layout matter prefer LibreOffice; text-like targets prefer Pandoc, then the built-in code.
 const FIDELITY = new Set(['pdf', ...Object.values(OFFICE).flat()]);
@@ -21,7 +21,7 @@ function plansFor(from, to, available = getEngines()) {
   // pdf -> docx/md/xlsx: the Python engines keep fonts, colours, tables and structure; the built-in extractor is the fallback
   const order = from === 'pdf' ? [pdfPython, libreoffice, builtin]
     : FIDELITY.has(to) ? [libreoffice, pandoc, builtin] : [pandoc, builtin, libreoffice];
-  const direct = [ffmpeg, heicPython, subtitle, archive, oxipng, ...order];
+  const direct = [ffmpeg, heicPython, subtitle, archive, ...order];
   const plans = direct.filter((e) => e.supports(from, to, available)).map((e) => [{ engine: e, from, to }]);
   for (const c of CHAINS) {
     if (!c.from.includes(from) || !c.to.includes(to)) continue;

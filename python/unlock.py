@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Pomelo helper: opens a password-protected PDF or Office file (PyMuPDF and msoffcrypto-tool, run as a separate process).
+"""Kumquat helper: opens a password-protected PDF or Office file (PyMuPDF and msoffcrypto-tool, run as a separate process).
 
 usage: python unlock.py probe <input>              prints LOCKED or OPEN (the Office files made before 2007 cannot be told apart by their first bytes)
        python unlock.py open <input> [<output>]    the password is the first line of standard input; writes the file without it to <output>,
                                                    or only checks the password when there is no <output>
-Exit codes: 0 done, 1 failed, 2 a component is not installed, 4 wrong password (stderr says POMELO_LOCK wrong),
+Exit codes: 0 done, 1 failed, 2 a component is not installed, 4 wrong password (stderr says KUMQUAT_LOCK wrong),
 5 a protection that cannot be opened here, or a damaged file.
 """
 import sys
@@ -41,7 +41,7 @@ def probe(src):
 def open_pdf(src, dst, password):
     doc = pymupdf.open(src)
     if doc.needs_pass and not doc.authenticate(password):
-        fail(WRONG, "POMELO_LOCK wrong")
+        fail(WRONG, "KUMQUAT_LOCK wrong")
     if dst:
         doc.save(dst, encryption=pymupdf.PDF_ENCRYPT_NONE)
 
@@ -60,7 +60,7 @@ def main(src, dst):
     try:
         (open_pdf if is_pdf(src) else open_office)(src, dst, password)
     except InvalidKeyError:
-        fail(WRONG, "POMELO_LOCK wrong")
+        fail(WRONG, "KUMQUAT_LOCK wrong")
     except Exception as e:
         fail(CANNOT, "This file is damaged or its protection is not supported: %s" % str(e).replace("\n", " ")[:120])
     print("OK")

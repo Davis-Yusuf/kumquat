@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Pomelo helper: find the tables in a PDF with PyMuPDF and write them as JSON for the Excel writer.
+"""Kumquat helper: find the tables in a PDF with PyMuPDF and write them as JSON for the Excel writer.
 
 usage: python pdf_to_tables.py <input.pdf> <output.json>
 Output: [{"page": 1, "index": 1, "kind": "table" | "text", "rows": [["cell", ...], ...]}, ...]
@@ -7,7 +7,7 @@ Output: [{"page": 1, "index": 1, "kind": "table" | "text", "rows": [["cell", ...
 Ruled tables are read as they are drawn. A page with no ruled table gets its aligned rows read as one when they really
 form a grid (three or more rows, two or more columns, short cells, and the cells hold exactly the page's text in that
 box). A PDF with no table at all still gives something useful: each page's text lines, split into cells at wide gaps.
-Prints POMELO_PROGRESS lines while it works.
+Prints KUMQUAT_PROGRESS lines while it works.
 """
 import json
 import re

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Format registry: what each extension is, and which targets the wheel offers for it.
+// Format registry: what each extension is, and which targets are offered for it.
 const fs = require('fs');
 const path = require('path');
 
@@ -8,7 +8,7 @@ const ALIASES = {
   oga: 'ogg', tgz: 'gz', mpeg: 'mpg', '3gp': 'mp4',
 };
 
-const VIDEO = ['mp4', 'mov', 'mkv', 'webm', 'avi', 'wmv'];                      // wheel targets for video
+const VIDEO = ['mp4', 'mov', 'mkv', 'webm', 'avi', 'wmv'];                      // targets for video
 const VIDEO_SOURCES = [...VIDEO, 'm4v', 'mpg', 'flv'];                          // also readable
 const AUDIO = ['mp3', 'wav', 'ogg', 'm4a', 'flac', 'opus', 'aiff', 'wma'];
 const AUDIO_SOURCES = [...AUDIO, 'aac'];
@@ -33,7 +33,7 @@ const OFFICE = { doc: ['docx', 'doc', 'rtf', 'odt'], sheet: ['xlsx', 'xls', 'ods
 
 const without = (list, ext) => list.filter((e) => e !== ext);
 
-// Preferred wheel order per source format. The wheel shows the first 8 that are actually possible.
+// Preferred order per source format.
 const TARGET_ORDER = {
   // documents
   docx: ['pdf', 'md', 'txt', 'html', 'epub', 'png', 'jpg', 'rtf', 'doc', 'odt'],
@@ -94,8 +94,6 @@ const LABELS = {
   zip: ['ZIP', 'Archive'], '7z': ['7Z', 'Archive'], tar: ['TAR', 'Archive'], gz: ['GZIP', 'tar.gz'], rar: ['RAR', 'Archive'], folder: ['FOLDER', 'Extract'],
 };
 
-const MAX_SEGMENTS = 8;
-
 function extOf(file) {
   try { if (fs.statSync(file).isDirectory()) return 'folder'; } catch { /* not on disk: go by the name */ }
   const e = path.extname(file).slice(1).toLowerCase();
@@ -128,7 +126,7 @@ function targetsForFiles(files, canConvert) {
     const these = new Set(targetsForExt(e, canConvert));
     common = common.filter((t) => these.has(t));
   }
-  return common.slice(0, MAX_SEGMENTS).map((ext) => ({ id: ext, ext, label: labelOf(ext), sub: subOf(ext) }));
+  return common.map((ext) => ({ id: ext, ext, label: labelOf(ext), sub: subOf(ext) }));
 }
 
 module.exports = { extOf, baseOf, groupOf, labelOf, targetsForFiles, extsInGroup, ALIASES, TARGET_ORDER, VIDEO, VIDEO_SOURCES, AUDIO, AUDIO_SOURCES, OFFICE };

@@ -9,6 +9,7 @@ const { killTreeNow } = require('#shared/node/process');
 function createConverter({ fork, getEngines, print, log }) {
   let child = null;
   let requests = 0;
+  const helpers = new Set();       // the process groups of the programs the process has running
   const waiting = new Map();       // request id -> { resolve, reject, onProgress }
 
   async function printFor(from, { print: number, html, out, options }) {
@@ -24,6 +25,10 @@ function createConverter({ fork, getEngines, print, log }) {
 
   function receive(from, message) {
     if (typeof message?.log === 'string') return log(message.log);
+    if (Number.isInteger(message?.helper) && message.helper > 1) {
+      if (from !== child) return undefined;
+      return message.running ? helpers.add(message.helper) : helpers.delete(message.helper);
+    }
     if (Number.isInteger(message?.print)) return printFor(from, message);
     const request = waiting.get(message?.id);
     if (!request) return;
@@ -42,6 +47,7 @@ function createConverter({ fork, getEngines, print, log }) {
     started.once('exit', (code) => {
       if (started !== child) return;          // stopped on purpose
       child = null;
+      stopHelpers();
       log('conversion process ended with code', code);
       for (const request of waiting.values()) request.reject(new Error('The conversion stopped unexpectedly. Try again'));
       waiting.clear();
@@ -70,21 +76,23 @@ function createConverter({ fork, getEngines, print, log }) {
     return sent;
   }
 
-  // The programs the process started (LibreOffice, FFmpeg, Python) go with it.
+  // Helpers lead process groups of their own, so they outlive the process that started them unless they are killed here.
+  function stopHelpers() {
+    for (const pid of helpers) killTreeNow(pid);
+    helpers.clear();
+  }
+
   function stop() {
     const stopping = child;
     child = null;
-    if (stopping?.pid) killTreeNow(stopping.pid);
-    else stopping?.kill();
+    stopHelpers();
+    stopping?.kill();
   }
 
   return {
-    convertFile: (src, to, { onProgress, signal, outDir, password, plainCopy, level } = {}) => withSecret(password, (own) => call('convertFile', [src, to, { outDir, password: own, plainCopy, level }], { onProgress, signal })),
-    readImage: (src, limits) => call('readImage', [src, limits]),
-    writeImage: (rgba, out, to, options) => call('writeImage', [rgba, out, to, options]),
+    convertFile: (src, to, { onProgress, signal, outDir, password } = {}) => withSecret(password, (own) => call('convertFile', [src, to, { outDir, password: own }], { onProgress, signal })),
     probeLocked: (file) => call('probeLocked', [file]).catch(() => null),     // never rejects: the conversion says what is wrong
     checkPassword: (file, password) => withSecret(password, (own) => call('checkPassword', [file, own])),
-    countPages: (file) => call('countPages', [file]),
     busy: () => waiting.size > 0,
     stop,
   };

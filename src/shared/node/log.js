@@ -5,7 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const BUILD = 'f94f50634e7863414f097e8c5641c2b5446c32c1685f7834977ca9de0b2199b6';
+const BUILD = 'kumquat';
 
 const LIMIT = 1000000;
 const FILES = 5;

@@ -8,7 +8,7 @@ let pdfjsPromise;
 const getPdfjs = () => (pdfjsPromise ||= import('pdfjs-dist/legacy/build/pdf.mjs'));
 
 const pdfjsRoot = () => path.dirname(require.resolve('pdfjs-dist/package.json'));
-const asDir = (p) => `${p.replace(/\\/g, '/')}/`;
+const asDir = (p) => `${p}/`;
 
 async function openPdf(file) {
   const pdfjs = await getPdfjs();

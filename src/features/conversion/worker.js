@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The conversion process, an Electron utility process: it does the app's conversions and picture work (src/app/converter.js asks),
-// so the main process is never too busy to draw the wheel and the toast. It asks the app back for the one thing that needs a window,
+// The conversion process, an Electron utility process: it does the app's conversions (src/app/converter.js asks),
+// so the main process is never too busy to draw its window. It asks the app back for the one thing that needs a window,
 // printing a page.
 
 // pdf.js takes an Electron process other than the main one for a web page, and then looks for a browser's worker and canvas.
@@ -10,20 +10,17 @@ const path = require('path');
 const conversion = require('./index');
 const { useEngines } = require('./engines/registry');
 const { printWith } = require('./lib/print-pdf');
-const { isLevel } = require('./catalog/compress-levels');
 const log = require('#shared/node/log');
+const { onHelpers, killAll } = require('#shared/node/process');
 
 const port = process.parentPort;
 const isPath = (value) => typeof value === 'string' && path.isAbsolute(value);
 const isBytes = (value) => value instanceof Uint8Array;
 
 const REQUESTS = {
-  convertFile: ([src, to, { outDir, password, plainCopy, level }]) => isPath(src) && typeof to === 'string' && (!outDir || isPath(outDir)) && (!password || isBytes(password)) && (plainCopy === undefined || typeof plainCopy === 'boolean') && (level === undefined || isLevel(level)),
-  readImage: ([src]) => isPath(src),
-  writeImage: ([rgba, out, to]) => isBytes(rgba) && isPath(out) && typeof to === 'string',
+  convertFile: ([src, to, { outDir, password }]) => isPath(src) && typeof to === 'string' && (!outDir || isPath(outDir)) && (!password || isBytes(password)),
   probeLocked: ([file]) => isPath(file),
   checkPassword: ([file, password]) => isPath(file) && isBytes(password),
-  countPages: ([file]) => isPath(file),
 };
 
 const running = new Map();     // request id -> its AbortController
@@ -40,8 +37,8 @@ async function answer({ id, op, args, engines }) {
     password = op === 'convertFile' ? args[2].password : op === 'checkPassword' ? args[1] : null;
     if (op === 'convertFile') args[2] = { ...args[2], signal: controller.signal, onProgress: (progress) => port.postMessage({ id, progress }) };
     port.postMessage({ id, value: await conversion[op](...args) });
-  } catch ({ name, message, code, kind, pixels, edge, plainCopy }) {
-    port.postMessage({ id, error: { name, message, code, kind, pixels, edge, plainCopy } });
+  } catch ({ name, message, code, kind }) {
+    port.postMessage({ id, error: { name, message, code, kind } });
   } finally {
     password?.fill(0);
     running.delete(id);
@@ -56,6 +53,9 @@ function printed(number, error) {
 }
 
 log.forwardTo((line) => port.postMessage({ log: line }));
+onHelpers((helper, isRunning) => port.postMessage({ helper, running: isRunning }));
+// Stopped from outside (or by Ctrl+C in a terminal): the helpers lead their own process groups, so they are killed first.
+for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP']) process.once(signal, () => { killAll(); process.exit(0); });
 printWith((html, out, options) => new Promise((resolve, reject) => {
   const print = ++prints;
   printing.set(print, { resolve, reject });

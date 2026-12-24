@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Pomelo helper: reads a PDF page by page for the PowerPoint writer (PyMuPDF, run as a separate process). Scanned pages are read with OCR first.
+"""Kumquat helper: reads a PDF page by page for the PowerPoint writer (PyMuPDF, run as a separate process). Scanned pages are read with OCR first.
 
 usage: python pdf_to_layout.py <input.pdf> <output folder>
 Writes <folder>/layout.json (text with exact positions, fonts, sizes, colours and links) and one background picture per
-page that has anything but text on it; prints POMELO_PROGRESS lines and OK.
+page that has anything but text on it; prints KUMQUAT_PROGRESS lines and OK.
 """
 import json
 import os

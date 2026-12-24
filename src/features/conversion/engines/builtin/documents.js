@@ -10,7 +10,7 @@ const { readText } = require('#shared/node/fs');
 const legacyDoc = require('./legacy-doc');
 
 // What a .docx says about its own page and default text, so a printed copy gets the same paper size, margins, font and
-// size instead of Pomelo's defaults. Anything missing or odd is simply left out.
+// size instead of Kumquat's defaults. Anything missing or odd is simply left out.
 async function docxLook(src) {
   try {
     const zip = await require('jszip').loadAsync(fs.readFileSync(src));

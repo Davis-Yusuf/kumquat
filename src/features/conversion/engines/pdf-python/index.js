@@ -5,20 +5,16 @@
 //                          here) and PowerPoint (text boxes on a picture of the rest)
 //   python-docx (MIT)      writes the Word file
 //   RapidOCR    (Apache-2.0) reads scanned pages first, so every route above also works on a scan (python/pdf_ocr.py)
-// Environment: Pomelo's Install button creates one in %LOCALAPPDATA%\Pomelo\engines\pyenv (see engineInstaller.js);
-// `npm run setup:pdf` creates vendor/pyenv for development; an existing system Python with the packages also works.
+// The Python is the shipped one, one named by KUMQUAT_PYTHON, or a system python3 that has the packages.
 const fs = require('fs');
-const path = require('path');
 const { uniquePath, assertProduced } = require('../../engine-kit/outputs');
 const { findPython, runHelper } = require('../../engine-kit/python');
-const { currentContext } = require('../../engine-kit/context');
-const { pick } = require('../../catalog/compress-levels');
 const { withTempFile } = require('#shared/node/fs');
 const { pdfToPptx } = require('./to-pptx');
 const { pdfToXlsx } = require('./to-xlsx');
 
 // The PDF scripts run in the Python found for `pdf`, and they do the OCR themselves, so prefer one that has RapidOCR as well.
-// Otherwise a PC with an older environment (no OCR) and a newer one would show OCR as ready and then fail to use it.
+// Otherwise a computer with an older environment (no OCR) and a newer one would show OCR as ready and then fail to use it.
 function detect() {
   const pdf = findPython('pymupdf, docx, rapidocr') || findPython('pymupdf, docx');
   return { pdf, ocr: findPython('rapidocr'), unlock: pdf && findPython('pymupdf, msoffcrypto') };      // unlock: opening a PDF or an Office file that has a password
@@ -43,28 +39,12 @@ async function pdfToText({ src, to, dir, base, engines, onProgress }) {
   return [out];
 }
 
-// The script does its own refusals and never runs OCR first: a scan is compressed as the file it is, not as a text copy of it. It opens a
-// protected file itself, so the copy keeps the protection. A signed or PDF/A file is refused with an error that says what a plain copy
-// would lose (plainCopy), which the job turns into a question.
-async function compressPdf({ src, dir, base, engines, onProgress }) {
-  const { password, plainCopy, level } = currentContext();
-  const out = uniquePath(dir, base, path.extname(src).slice(1));
-  const input = Buffer.concat([password || Buffer.alloc(0), Buffer.from('\n')]);
-  await runHelper(engines.pdf, 'compress_pdf.py', [src, out, String(pick('pdfQuality', level)), String(pick('pdfDpi', level)), ...(plainCopy ? ['plain'] : [])], { src, onProgress, input }).catch((e) => {
-    const sealed = /POMELO_SEALED (signed|pdfa) (.+)/.exec(e.message);
-    throw sealed ? Object.assign(new Error(sealed[2]), { plainCopy: sealed[1] }) : e;
-  });
-  assertProduced(out, 'PDF engine');
-  return [out];
-}
-
 module.exports = {
   name: 'pdf-hifi',
   detect,
-  supports: (from, to, engines) => from === 'pdf' && !!engines.pdf && ['docx', 'xlsx', 'pptx', 'md', 'html', 'txt', 'epub', 'compress'].includes(to),
+  supports: (from, to, engines) => from === 'pdf' && !!engines.pdf && ['docx', 'xlsx', 'pptx', 'md', 'html', 'txt', 'epub'].includes(to),
   async run(job) {
     const { src, to, dir, base, engines, onProgress } = job;
-    if (to === 'compress') return compressPdf(job);
     if (to === 'xlsx') return pdfToXlsx(job);
     if (to === 'pptx') return pdfToPptx(job);
     if (to !== 'docx') return pdfToText(job);

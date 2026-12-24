@@ -14,12 +14,13 @@ import tempfile
 
 import pymupdf
 
+from pdf_fonts import installed
+
 DPI = 150
 MIN_CHARS = 25
 SCAN_COVER = 0.35
 BOX_NOISE = 1.5               # degrees; the angle of an OCR box on a short line, measured on lines of a level scan
 FAINT = 40                   # print is at least 60 grey levels darker than its paper; the show-through of the other side of a sheet is under 25
-COPY_ID = "19869de063b97343198a3ff4d0a6116d352c5c375efc0fa08874bb6de8cb2169"
 JOINED = re.compile(r"(?<=[a-z][.,;!?])(?=[A-Z][a-z])|(?<=[a-z]:)(?=[A-Z])")      # the recogniser often drops the space after a full stop or a colon
 
 
@@ -49,14 +50,14 @@ def engine():
         try:
             from rapidocr import RapidOCR
         except Exception:
-            raise OcrUnavailable("This PDF is a scan and needs the OCR component. Install it in Pomelo: Settings, Engines, OCR")
+            raise OcrUnavailable("This PDF is a scan and needs the OCR component. It needs the Python package rapidocr, which is not installed")
         _engine = RapidOCR(params={"Global.log_level": "error"})              # the models the package ships: as good on English as its English model, in half the time
     return _engine
 
 
 def text_font():
-    path = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts", "arial.ttf")
-    return path if os.path.exists(path) else None
+    """The file of an installed Arial, or of its same-width free font, else None."""
+    return installed().get("arial", ("", {}))[1].get((False, False))
 
 
 def lean(angles, noise=0.0):
@@ -146,7 +147,7 @@ def prepare(src, progress=lambda f: None):
             write_page(out, doc[i], read_page(doc[i]), font_file, font)
         else:
             out.insert_pdf(doc, from_page=i, to_page=i)
-    fd, path = tempfile.mkstemp(prefix="pomelo-ocr-" + COPY_ID[:8] + "-", suffix=".pdf")
+    fd, path = tempfile.mkstemp(prefix="kumquat-ocr-", suffix=".pdf")
     os.close(fd)
     out.save(path, garbage=3, deflate=True)
     return path, True

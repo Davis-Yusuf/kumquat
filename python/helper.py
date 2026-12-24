@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""What Pomelo's Python helper scripts share: the start-up check that a package is installed, progress lines, and running a job
+"""What Kumquat's Python helper scripts share: the start-up check that a package is installed, progress lines, and running a job
 on a PDF (scans are read with OCR first, a failure gets a plain-language reason, and the temporary OCR copy is deleted).
 
 Every entry point starts with `import helper` and calls helper.require() before it imports anything that needs a package.
 Exit codes: 0 done, 1 failed, 2 a component is not installed, 3 the PDF has no text to convert (exit_no_text).
-Output: POMELO_PROGRESS <0..1> lines while it works, OK at the end, a one-line reason on stderr when it fails.
+Output: KUMQUAT_PROGRESS <0..1> lines while it works, OK at the end, a one-line reason on stderr when it fails.
 """
 import gc
 import importlib
@@ -28,7 +28,7 @@ def require(what, *modules):
 
 
 def progress(f):
-    print("POMELO_PROGRESS %.3f" % min(0.99, f), flush=True)
+    print("KUMQUAT_PROGRESS %.3f" % min(0.99, f), flush=True)
 
 
 def exit_no_text(message):
@@ -56,7 +56,7 @@ def reason(exc):
 
 
 def _remove(path):
-    """Delete a temporary file. A document that is still open holds it on Windows, so unreferenced ones are collected first, and a
+    """Delete a temporary file. A document that is still open holds its file, so unreferenced ones are collected first, and a
     scanner that has it for a moment is waited out."""
     for attempt in range(6):
         try:

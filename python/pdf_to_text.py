@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Pomelo helper: PDF -> Markdown, HTML or plain text, keeping all of the text (PyMuPDF, run as a separate process).
+"""Kumquat helper: PDF -> Markdown, HTML or plain text, keeping all of the text (PyMuPDF, run as a separate process).
 The reading is in pdf_structure.py.
 
 usage: python pdf_to_text.py <input.pdf> <output> <md|html|txt> [images folder, for md]
-Prints POMELO_PROGRESS lines while it works and OK at the end (exit 1 failed, 2 not installed, 3 no text).
+Prints KUMQUAT_PROGRESS lines while it works and OK at the end (exit 1 failed, 2 not installed, 3 no text).
 """
 import os
 import sys

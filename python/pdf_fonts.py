@@ -2,6 +2,7 @@
 """PostScript font names -> the family names Word knows (Cambria-Bold -> Cambria, ArialMT -> Arial, ...)."""
 import re
 import struct
+import subprocess
 
 KNOWN = {
     "TIMESNEWROMAN": "Times New Roman", "TIMESNEWROMANPS": "Times New Roman", "TIMESNEWROMANPSMT": "Times New Roman",
@@ -22,8 +23,9 @@ KINDS = (
     ("sans", re.compile(r"sans|arial|helvet|futura|gothic|calibri|segoe|verdana|tahoma|trebuchet|roboto|lato|montserrat|nunito|univers|frutiger|myriad|avenir|ubuntu", re.I)),
     ("serif", re.compile(r"serif|times|georgia|garamond|palatino|minion|cambria|baskerville|didot|playfair|lora|merriweather|caslon|bodoni|roman", re.I)),
 )
-FONTS_KEY = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Fonts"
-STYLE_WORDS = re.compile(r"\s+(Bold|Italic|Oblique|Regular)\b.*$", re.I)
+# Free fonts drawn to the same widths as the Microsoft ones. LibreOffice puts them in place of those names by itself.
+METRIC = {"Arial": "Liberation Sans", "Arial Narrow": "Liberation Sans Narrow", "Times New Roman": "Liberation Serif", "Courier New": "Liberation Mono",
+          "Calibri": "Carlito", "Cambria": "Caladea", "Georgia": "Gelasio"}
 _installed = None
 _files = {}
 _heights = {}
@@ -62,57 +64,46 @@ def kind_of(font, flags):
     return next((k for k, rx in KINDS if rx.search(font)), "mono" if flags & 8 else "serif" if flags & 4 else "sans")
 
 
+def number(value):
+    """The first number of a fontconfig value: a variable font gives a range such as [40 210]."""
+    found = re.search(r"\d+(\.\d+)?", value)
+    return float(found.group()) if found else 0.0
+
+
 def installed():
-    """{norm(family): (family as Windows names it, {(bold, italic): font file})} for the fonts Windows has, read once from the registry."""
+    """{norm(family): (family name, {(bold, italic): font file})} for the fonts fontconfig knows, read once from fc-list. A Microsoft family
+    that is missing while its same-width free font is installed is listed under its own name, with the free font's files."""
     global _installed
     if _installed is not None:
         return _installed
     _installed = {}
     try:
-        import os
-        import winreg
-        local = os.environ.get("LOCALAPPDATA")
-        folders = [os.path.normcase(os.path.realpath(p)) for p in (os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts"), local and os.path.join(local, "Microsoft", "Windows", "Fonts")) if p]
-        for hive in (winreg.HKEY_LOCAL_MACHINE, winreg.HKEY_CURRENT_USER):
-            try:
-                key = winreg.OpenKey(hive, FONTS_KEY)
-            except OSError:
-                continue
-            for i in range(winreg.QueryInfoKey(key)[1]):
-                try:
-                    name, file, _ = winreg.EnumValue(key, i)
-                    path = font_file(file, folders)
-                    if not path:
-                        continue
-                    name = re.sub(r"\s*\((TrueType|OpenType|All res)\)$", "", name)
-                    style = (bool(re.search(r"\bBold\b", name, re.I)), bool(re.search(r"\b(Italic|Oblique)\b", name, re.I)))
-                    for part in name.split(" & "):
-                        family = STYLE_WORDS.sub("", part).strip()
-                        _installed.setdefault(norm(family), (family, {}))[1].setdefault(style, path)
-                except (OSError, TypeError, ValueError):
-                    continue
-    except Exception:
-        pass
+        out = subprocess.run(["fc-list", "--format", "%{family}\t%{weight}\t%{slant}\t%{file}\n"], capture_output=True, encoding="utf-8", errors="replace", timeout=30).stdout
+    except (OSError, subprocess.SubprocessError):
+        out = ""
+    best = {}
+    for line in sorted(out.splitlines()):
+        parts = line.split("\t")
+        if len(parts) != 4 or not parts[3].lower().endswith((".ttf", ".otf", ".ttc")):
+            continue
+        families, weight, slant, path = parts
+        bold = number(weight) >= 180                                     # fontconfig: 80 regular, 180 semibold, 200 bold
+        off = abs(number(weight) - (200 if bold else 80))
+        style = (bold, number(slant) > 0)
+        for family in filter(None, (f.strip() for f in families.split(","))):
+            key = norm(family)
+            styles = _installed.setdefault(key, (family, {}))[1]
+            if off < best.get((key, style), 1e9):
+                best[(key, style)] = off
+                styles[style] = path
+    for name, clone in METRIC.items():
+        if norm(name) not in _installed and norm(clone) in _installed:
+            _installed[norm(name)] = (name, _installed[norm(clone)][1])
     return _installed
 
 
-def font_file(file, folders):
-    """The font file a registry entry names, or None. The registry is writable by the user, so a name that leaves the Windows fonts folders (a full path elsewhere, `..`, a link) is ignored, and so is a relative name found in the working directory."""
-    import os
-    candidates = [file] if os.path.isabs(file) else [os.path.join(f, file) for f in folders]
-    for p in candidates:
-        real = os.path.normcase(os.path.realpath(p))
-        try:
-            held = any(os.path.commonpath([real, f]) == f for f in folders)
-        except ValueError:
-            held = False
-        if held and os.path.isfile(real) and real.endswith((".ttf", ".otf", ".ttc")):
-            return real
-    return None
-
-
 def installed_name(family):
-    """The family as Windows names it, or None when Windows does not have it."""
+    """The family's name as installed, or None when this computer does not have it."""
     return installed().get(norm(family), (None,))[0]
 
 
@@ -199,7 +190,7 @@ def line_height(family, bold, italic):
 
 
 def stand_in(font, flags, bold, italic, measured):
-    """The family Word is told to use for a PDF font: its own when Windows has it, otherwise an installed family that its name contains (AGaramondPro is a Garamond), otherwise the installed serif, sans or mono family closest in width to `measured`, the font as the PDF embeds it, so Word does not pick for itself. A font that cannot be measured (Type 3) keeps its own name."""
+    """The family Word is told to use for a PDF font: its own when it is installed, otherwise an installed family that its name contains (AGaramondPro is a Garamond), otherwise the installed serif, sans or mono family closest in width to `measured`, the font as the PDF embeds it, so Word does not pick for itself. A font that cannot be measured (Type 3) keeps its own name."""
     own = word_family(font) or "Arial"
     if installed_name(own):
         return installed_name(own)

@@ -1,38 +1,34 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Archives: ZIP, 7Z, TAR, GZIP (tar.gz, or a single gzipped file) and RAR (input only), plus folders.
-//   - 7-Zip (7za.exe from 7-Zip's own release, LGPL, fetched into native/bin by tools/fetch-tools.js) reads and writes zip / 7z / tar. It handles accented and CJK file names,
-//     which Windows' own tar.exe does not.
+//   - 7-Zip (7zz, 7z or 7za) reads and writes zip / 7z / tar, and reads RAR 3 and 5.
 //   - tar.gz is a tar made by 7-Zip, gzipped here with zlib.
-//   - Windows' bsdtar (libarchive) reads RAR 3/5 with its own open-source reader (no encrypted or multi-part RAR).
-//     Writing RAR needs WinRAR's closed-source compressor, so RAR is input only.
+//   - Writing RAR needs WinRAR's closed-source compressor, so RAR is input only. RAR with a password is refused.
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const zlib = require('zlib');
 const { Transform } = require('stream');
 const { pipeline } = require('stream/promises');
-const { run } = require('../../engine-kit/run');
 const { currentContext, PasswordError } = require('../../engine-kit/context');
 const { sevenZip: runSevenZip } = require('../../engine-kit/seven-zip');
 const { scaled } = require('../../engine-kit/progress');
 const { uniquePath } = require('../../engine-kit/outputs');
 const { withTempDir, withTempFile } = require('#shared/node/fs');
-const { inApp } = require('#shared/node/paths');
+const { findProgram } = require('#shared/node/which');
 
-const BSDTAR = path.join(process.env.SystemRoot || 'C:/Windows', 'System32', 'tar.exe');
 const FROM = new Set(['zip', '7z', 'tar', 'gz', 'rar']);
 const TO = new Set(['zip', '7z', 'tar', 'gz']);
 const MAX_ENTRIES = 100000;
-const SPARE = 1024 ** 3;                 // left free on the drive, so unpacking never fills it
+const SPARE = 1024 ** 3;                 // left free on the disk, so unpacking never fills it
 const LISTING_BUFFER = 128 * 1024 ** 2;  // 7-Zip's listing takes 300 to 700 bytes an entry, so this holds MAX_ENTRIES of them
 
 const room = () => { const s = fs.statfsSync(os.tmpdir()); return s.bavail * s.bsize - SPARE; };
-const TOO_BIG = 'This archive would unpack to more than the free space on this PC';
+const TOO_BIG = 'This archive would unpack to more than the free space on this computer';
 
-// A name or a link target that starts at a root or a drive, or climbs with "..", would land outside the folder it is unpacked to.
-const escapes = (name) => /^([\\/]|[a-z]:)/i.test(name) || name.split(/[\\/]/).includes('..');
+// A name or a link target that starts at the root, or climbs with "..", would land outside the folder it is unpacked to. A
+// backslash is an ordinary character in a Linux file name, and 7-Zip keeps it as one.
+const escapes = (name) => name.startsWith('/') || name.split('/').includes('..');
 const ESCAPES = 'This archive has a file that would be written outside its folder, so it was not extracted';
-
 // A small archive can unpack to millions of files or terabytes, so the listing is checked before anything is written.
 function assertFits(entries, bytes, outside) {
   if (outside) throw new Error(ESCAPES);
@@ -47,32 +43,38 @@ async function assertListingFits(list, count) {
   assertFits(...count());
 }
 
-// 7-Zip's technical listing: an archive block, a line of dashes, then one "Path = " block per entry with its "Size = ", and for a
-// link its "Symbolic Link = " or "Hard Link = ".
-function checkListing(engines, file) {
+// Whether an entry lies under one that is a link: unpacking it could write through the link to anywhere.
+function throughLink(names, links) {
+  if (!links.size) return false;
+  return names.some((name) => {
+    for (let at = name.indexOf('/'); at > 0; at = name.indexOf('/', at + 1)) if (links.has(name.slice(0, at))) return true;
+    return false;
+  });
+}
+
+// 7-Zip's technical listing: an archive block, a line of dashes, then one "Path = " block per entry with its "Size = ", for a tar or
+// RAR link its "Symbolic Link = " or "Hard Link = ", and for a zip or 7z link only the "l" of its Unix mode.
+function checkListing(engines, file, onEncrypted) {
   let listed = false, entries = 0, bytes = 0, outside = false;
+  const names = [];
+  const links = new Set();
   const onLine = (line) => {
     if (/^-{10,}$/.test(line)) listed = true;
     if (!listed) return;
-    if (line.startsWith('Path = ')) { entries++; outside ||= escapes(line.slice(7)); }
-    else if (line.startsWith('Size = ')) bytes += Number(line.slice(7)) || 0;
-    else if (/^(Symbolic|Hard) Link = ./.test(line)) outside ||= escapes(line.slice(line.indexOf('=') + 2));
+    if (line.startsWith('Path = ')) {
+      const name = line.slice(7).replace(/^(\.\/)+/, '');
+      entries++;
+      outside ||= escapes(name);
+      if (names.length <= MAX_ENTRIES) names.push(name);
+    } else if (line.startsWith('Size = ')) bytes += Number(line.slice(7)) || 0;
+    else if (/^(Symbolic|Hard) Link = ./.test(line)) {
+      outside ||= escapes(line.slice(line.indexOf('=') + 2));
+      if (line.startsWith('Symbolic')) links.add(names.at(-1));
+    } else if (/^(Attributes|Mode) = (\S* )?l[-rwxsStT]{9}/.test(line)) links.add(names.at(-1));
+    else if (line === 'Encrypted = +') onEncrypted?.();
   };
-  return assertListingFits(() => sevenZip(engines, ['l', '-slt', file], { password: currentContext()?.password, onLine, maxBuffer: LISTING_BUFFER }), () => [entries, bytes, outside]);
-}
-
-// bsdtar's long listing: the size in the fifth column, then month, day, time or year, and the name, with " -> target" for a link
-// ("-rw-r--r--  0 0  0  1234 Jan  1  2020 name").
-function checkRarListing(file) {
-  let entries = 0, bytes = 0, outside = false;
-  const onLine = (line) => {
-    const m = /^\S+\s+\S+\s+\S+\s+\S+\s+(\d+)\s+\S+\s+\d+\s+\S+\s(.*)$/.exec(line);
-    if (!m) return;
-    entries++;
-    bytes += Number(m[1]);
-    outside ||= m[2].split(' -> ').some(escapes);
-  };
-  return assertListingFits(() => run(BSDTAR, ['-tvf', file], { timeout: 600000, onLine, maxBuffer: LISTING_BUFFER }), () => [entries, bytes, outside]);
+  const list = () => sevenZip(engines, ['l', '-slt', '-spd', '--', file], { password: currentContext()?.password, onLine, maxBuffer: LISTING_BUFFER });
+  return assertListingFits(list, () => [entries, bytes, outside || throughLink(names, links)]);
 }
 
 // A gzip stream has no listing, so it is stopped as soon as it outgrows the free space.
@@ -81,10 +83,7 @@ function budget() {
   return new Transform({ transform(chunk, _encoding, done) { left -= chunk.length; done(left < 0 ? new Error(TOO_BIG) : null, chunk); } });
 }
 
-function detect() {
-  const exe = inApp('native', 'bin', '7za.exe');
-  return fs.existsSync(exe) ? exe : null;
-}
+const detect = () => findProgram(['7zz', '7z', '7za']);
 
 const sevenZip = (engines, args, opts) => runSevenZip(engines.sevenZip, args, opts);
 
@@ -129,28 +128,30 @@ function assertContained(root) {
   walk(base);
 }
 
+// RAR with a password (on the files, or on the list of them too) is not opened.
+async function extractRar(src, dest, engines, report) {
+  let encrypted = false;
+  const unsupported = (e) => { throw e instanceof PasswordError || encrypted ? new PasswordError('unsupported') : e; };
+  await checkListing(engines, src, () => { encrypted = true; }).catch(unsupported);
+  if (encrypted) throw new PasswordError('unsupported');
+  await sevenZip(engines, ['x', `-o${dest}`, '--', src], { report }).catch(unsupported);
+}
+
 async function extract(src, from, dest, engines, report) {
-  if (from === 'rar') {
-    // tar.exe cannot open non-ASCII paths, so read a copy that has an ASCII name
-    await withTempFile('rar', async (staged) => {
-      fs.copyFileSync(src, staged);
-      const unsupported = (e) => { throw /encrypt|passphrase/i.test(e.message) ? new PasswordError('unsupported') : e; };
-      await checkRarListing(staged).catch(unsupported);
-      await run(BSDTAR, ['-xf', staged, '-C', dest], { timeout: 3600000 }).catch(unsupported);
-    });
-    report?.(1);
-  } else if (from === 'gz' && !(await gzIsTar(src))) {
-    const name = path.basename(src).replace(/\.gz$/i, '') || 'file';
+  if (from === 'rar') await extractRar(src, dest, engines, report);
+  else if (from === 'gz' && !(await gzIsTar(src))) {
+    const stripped = path.basename(src).replace(/\.gz$/i, '');
+    const name = ['', '.', '..'].includes(stripped) ? 'file' : stripped;
     await pipeline(watched(src, report), zlib.createGunzip(), budget(), fs.createWriteStream(path.join(dest, name)));
   } else if (from === 'gz') {
     await withTempFile('tar', async (tar) => {
       await pipeline(watched(src, scaled(report, 0, 0.5)), zlib.createGunzip(), budget(), fs.createWriteStream(tar));
       await checkListing(engines, tar);
-      await sevenZip(engines, ['x', `-o${dest}`, tar], { report: scaled(report, 0.5, 0.5) });
+      await sevenZip(engines, ['x', `-o${dest}`, '--', tar], { report: scaled(report, 0.5, 0.5) });
     });
   } else {
     await checkListing(engines, src);
-    await sevenZip(engines, ['x', `-o${dest}`, src], { report, password: currentContext()?.password });   // zip, 7z, tar
+    await sevenZip(engines, ['x', `-o${dest}`, '--', src], { report, password: currentContext()?.password });   // zip, 7z, tar
   }
   assertContained(dest);
 }
@@ -158,36 +159,39 @@ async function extract(src, from, dest, engines, report) {
 // Names that a command line could mistake for an option ("-x") or a 7-Zip list file ("@x").
 const safeName = (n) => (/^[-@]/.test(n) ? './' + n : n);
 
-// Compress `names` (relative to cwd) into `out`.
-async function compress(names, to, out, cwd, engines, report) {
+// Symbolic links are stored as links, so nothing outside the folder is read, and * or ? in a name is not a wildcard.
+const AS_NAMED = ['-snl', '-spd'];
+
+// Put `names` (relative to cwd) into the archive `out`.
+async function archive(names, to, out, cwd, engines, report) {
   const list = names.map(safeName);
   if (to === 'gz') {                                                         // tar.gz
     await withTempFile('tar', async (tar) => {
-      await sevenZip(engines, ['a', '-ttar', tar, ...list], { cwd, report: scaled(report, 0, 0.5) });
+      await sevenZip(engines, ['a', '-ttar', ...AS_NAMED, tar, ...list], { cwd, report: scaled(report, 0, 0.5) });
       await pipeline(watched(tar, scaled(report, 0.5, 0.5)), zlib.createGzip({ level: 9 }), fs.createWriteStream(out));
     });
     return;
   }
-  await sevenZip(engines, ['a', `-t${to}`, ...(to === 'tar' ? [] : ['-mx=5']), out, ...list], { cwd, report });
+  await sevenZip(engines, ['a', `-t${to}`, ...AS_NAMED, ...(to === 'tar' ? [] : ['-mx=5']), out, ...list], { cwd, report });
 }
 
 async function pack(dir, to, outDir, base, engines, report) {
   const entries = fs.readdirSync(dir);
   if (!entries.length) throw new Error('The archive is empty');
-  if (to === 'gz' && entries.length === 1 && fs.statSync(path.join(dir, entries[0])).isFile()) {
+  if (to === 'gz' && entries.length === 1 && fs.lstatSync(path.join(dir, entries[0])).isFile()) {
     const out = uniquePath(outDir, entries[0], 'gz');                       // report.txt -> report.txt.gz
     await pipeline(watched(path.join(dir, entries[0]), report), zlib.createGzip({ level: 9 }), fs.createWriteStream(out));
     return out;
   }
   const out = uniquePath(outDir, base, to === 'gz' ? 'tar.gz' : to);
-  await compress(entries.length > 150 ? ['.'] : entries, to, out, dir, engines, report);
+  await archive(entries.length > 150 ? ['.'] : entries, to, out, dir, engines, report);
   return out;
 }
 
 // A folder -> zip / 7z / tar / tar.gz, stored next to the folder.
 async function packFolder(src, to, outDir, base, engines, report) {
   const out = uniquePath(outDir, base, to === 'gz' ? 'tar.gz' : to);
-  await compress([path.basename(src)], to, out, path.dirname(src), engines, report);
+  await archive([path.basename(src)], to, out, path.dirname(src), engines, report);
   return out;
 }
 
@@ -198,9 +202,9 @@ async function extractToFolder(src, from, outDir, base, engines, report) {
     await extract(src, from, work, engines, scaled(report, 0, 0.9));
     const entries = fs.readdirSync(work);
     if (!entries.length) throw new Error('The archive is empty');
-    const single = entries.length === 1 && fs.statSync(path.join(work, entries[0])).isDirectory();
+    const single = entries.length === 1 && fs.lstatSync(path.join(work, entries[0])).isDirectory();
     const out = uniquePath(outDir, single ? entries[0] : base, '');
-    fs.cpSync(single ? path.join(work, entries[0]) : work, out, { recursive: true });
+    fs.cpSync(single ? path.join(work, entries[0]) : work, out, { recursive: true, verbatimSymlinks: true });   // links stay relative
     return out;
   });
 }

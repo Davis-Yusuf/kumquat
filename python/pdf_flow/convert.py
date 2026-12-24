@@ -133,7 +133,7 @@ def convert(src, dst, progress=lambda f: None, log=lambda m: None, original=None
 
 
 def light_text_check(P, lines, containers, elements, owner):
-    """Under POMELO_DEBUG, reports light text that has nothing darker under it in the Word file: a cell or box fill, a highlight or a picture. Word has no page behind it to
+    """Under KUMQUAT_DEBUG, reports light text that has nothing darker under it in the Word file: a cell or box fill, a highlight or a picture. Word has no page behind it to
     lean on, so such text prints white on white."""
     def lum(rgb):
         lin = [v / 255 / 12.92 if v <= 10.3 else ((v / 255 + 0.055) / 1.055) ** 2.4 for v in rgb]
@@ -430,7 +430,7 @@ def convert_page(doc, work_all, work_keep, out, page, pno, meter, lists, body_pt
         P.leftovers()
     P.figs = [f for f in P.figs if not any(overlap(f, r) > 0.8 * area(f) for r, _ in P.imgs)]
     kind, why = page_kind(P)
-    if os.environ.get("POMELO_DEBUG"):
+    if os.environ.get("KUMQUAT_DEBUG"):
         sys.stderr.write("page %d: %s page (%s)\n" % (pno + 1, kind, why))
         for f in P.figs:
             if any(inside(f, t.bbox, 0) for t in P.tbls):
@@ -617,7 +617,7 @@ def convert_page(doc, work_all, work_keep, out, page, pno, meter, lists, body_pt
             o[2]["items"].append(it)
         else:
             o[1].children.append(it)
-    if os.environ.get("POMELO_DEBUG") and not (scan or turn):
+    if os.environ.get("KUMQUAT_DEBUG") and not (scan or turn):
         light_text_check(P, text_lines, containers, elements, owner)
     # a box inside a box goes inside; a box inside a table cell goes in the cell
     for b in sorted(boxes + tbls, key=lambda b: area(b.bbox)):
@@ -667,7 +667,7 @@ def convert_page(doc, work_all, work_keep, out, page, pno, meter, lists, body_pt
         return convert_page(doc, work_all, work_keep, out, page, pno, meter, lists, body_pt, n_pages, log, furniture, safe, turn, given, notes_ok=False)
     furn = tuple("".join(ONE_POINT % B.picture_xml(Img(r, b"", "png", floating=True), floating=True, name="Logo", rid=f"\x02{xref}", pid=furniture.pictures[xref][1]) for band, r, xref in logos if band == k)
                  + "".join(B.frames([l], 1.2 * l.size if any(sp.get("field") for sp in l.spans) else 0.0) for l in taken[k]) for k in ("header", "footer"))
-    if os.environ.get("POMELO_DEBUG"):
+    if os.environ.get("KUMQUAT_DEBUG"):
         lost = [l for l in P.upright if id(l) not in B.emitted]
         if lost:
             sys.stderr.write("page %d: %d lines never written: %s\n" % (pno + 1, len(lost), " | ".join(l.text for l in lost)[:300]))

@@ -14,9 +14,8 @@ class CancelledError extends Error {
 }
 
 // A file that cannot be read without a password. kind: 'needed' (ask for one), 'wrong' (the one given did not fit), 'unsupported'
-// (a protection Pomelo cannot open), 'engine' (the component that opens it is not installed) or 'ascii' (7-Zip reads a password from
-// standard input in the console's code page, so only plain ASCII reaches it unchanged).
-const PASSWORD_TEXT = { needed: 'This file is password-protected', wrong: 'Wrong password', ascii: "Archive passwords can't have accented or non-Latin characters", unsupported: "This file's protection is not supported", engine: 'Opening protected files needs the PDF components, which can be installed in Settings' };
+// (a protection Kumquat cannot open) or 'engine' (the component that opens it is not installed).
+const PASSWORD_TEXT = { needed: 'This file is password-protected', wrong: 'Wrong password', unsupported: "This file's protection is not supported", engine: 'Opening protected files needs the Python PDF components, which are not installed' };
 class PasswordError extends Error {
   constructor(kind) { super(PASSWORD_TEXT[kind]); this.name = 'PasswordError'; this.kind = kind; }
 }

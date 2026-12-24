@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Pomelo helper: PDF -> Markdown, HTML or plain text, keeping all of the text, in reading order, with headings, lists,
+"""Kumquat helper: PDF -> Markdown, HTML or plain text, keeping all of the text, in reading order, with headings, lists,
 tables, links, bold/italic, code and pictures (PyMuPDF, AGPL, run as a separate process).
 
 How it reads a page: lines come from the PDF's text layer; a line that shares its row with another (a title and its date

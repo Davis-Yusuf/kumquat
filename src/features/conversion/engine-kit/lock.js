@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Files that need a password: telling that one does (probe), checking a password (verify), and writing a copy that has none (unlock).
-// PDF and Office files are opened by python/unlock.py, zip and 7z by 7-Zip. The password reaches the program on its standard input.
+// PDF and Office files are opened by python/unlock.py, zip and 7z by 7-Zip (RAR with a password is refused). The password reaches the program on its standard input.
 const fs = require('fs');
 const { PasswordError } = require('./context');
 const { runHelper } = require('./python');
@@ -61,6 +61,7 @@ async function kindOf(file, from, engines) {
   if (OLE.has(from)) return engines.unlock && await oleNeedsPassword(file, engines) ? 'needed' : null;
   if (from === 'odt' || from === 'ods') return await odfNeedsPassword(file) ? 'unsupported' : null;
   if (from === 'zip' || from === '7z') return await archiveNeedsPassword(file, engines) ? 'needed' : null;
+  if (from === 'rar') return await archiveNeedsPassword(file, engines) ? 'unsupported' : null;
   return null;
 }
 
@@ -74,14 +75,14 @@ async function probe(file, from, engines) {
 
 // The helper's own words for "wrong" and "not installed" become the typed error; anything else is the file's problem.
 function asPasswordError(e) {
-  if (/POMELO_LOCK wrong/.test(e.message)) return new PasswordError('wrong');
+  if (/KUMQUAT_LOCK wrong/.test(e.message)) return new PasswordError('wrong');
   if (/is not available/.test(e.message)) return new PasswordError('engine');
   return e;
 }
 
 const helperLock = (engines, file, password, extra = []) => runHelper(engines.unlock, 'unlock.py', ['open', file, ...extra], { input: Buffer.concat([password, Buffer.from('\n')]), timeout: 120000 }).catch((e) => { throw asPasswordError(e); });
 
-// The smallest encrypted file inside the listing `7za l -slt` printed, so one short read tells whether the password fits.
+// The smallest encrypted file inside the listing `7z l -slt` printed, so one short read tells whether the password fits.
 function smallestEncrypted(listing) {
   const entries = listing.split(/\r?\n\r?\n/).filter((b) => /^Encrypted = \+/m.test(b) && !/^Folder = \+/m.test(b)).map((b) => ({ name: /^Path = (.*)$/m.exec(b)?.[1], size: +(/^Size = (\d+)/m.exec(b)?.[1] || 0) }));
   return entries.filter((e) => e.name).sort((a, b) => a.size - b.size)[0]?.name;

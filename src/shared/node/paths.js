@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Where Pomelo's own files live: the app root, the helper programs and scripts it ships, a developer's vendor/ folder, and the
-// folder where Pomelo keeps the optional engines it installs for the user (with a manifest of what it installed, so uninstalling
-// removes exactly that).
+// Where Kumquat's own files live: the app root, the Python scripts, the helper programs it ships and the user's cache folder.
 const os = require('os');
 const path = require('path');
 const { pathToFileURL } = require('url');
@@ -14,14 +12,15 @@ const bundled = (p) => p.replace(/app\.asar(?!\.unpacked)/, 'app.asar.unpacked')
 const inApp = (...parts) => bundled(path.join(APP_ROOT, ...parts));
 const scriptPath = (name) => inApp('python', name);
 
-// vendor/ is where a developer's `npm run setup:pdf` puts the Python environment and where a release can ship portable tools.
-const vendorRoots = () => [path.join(APP_ROOT, 'vendor'), process.resourcesPath && path.join(process.resourcesPath, 'vendor')].filter(Boolean);
+// The shipped helpers: <resources>/engines in the packaged app, vendor/engines when run from source.
+const engineRoots = () => [process.resourcesPath && path.join(process.resourcesPath, 'engines'), inApp('vendor', 'engines')].filter(Boolean);
 
-const enginesRoot = () => path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'Pomelo', 'engines');
-const pyenvPython = (root = enginesRoot()) => path.join(root, 'pyenv', 'Scripts', 'python.exe');
+const cacheDir = () => {
+  const xdg = process.env.XDG_CACHE_HOME;
+  return path.join(xdg && path.isAbsolute(xdg) ? xdg : path.join(os.homedir(), '.cache'), 'kumquat');
+};
 
-// The private LibreOffice profile in slot 1 to 3, as the file URL that soffice's -env:UserInstallation takes. LibreOffice crashes on a
-// URL with a raw space in it, which a Windows user name can have.
-const profileUrl = (slot, root = enginesRoot()) => pathToFileURL(path.join(root, `lo-profile-${slot}`)).href;
+// The private LibreOffice profile in slot 1 to 3, as the file URL that soffice's -env:UserInstallation takes.
+const profileUrl = (slot, root = cacheDir()) => pathToFileURL(path.join(root, `lo-profile-${slot}`)).href;
 
-module.exports = { APP_ROOT, bundled, inApp, scriptPath, vendorRoots, enginesRoot, pyenvPython, profileUrl };
+module.exports = { APP_ROOT, bundled, inApp, scriptPath, engineRoots, cacheDir, profileUrl };

@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Pomelo helper: PDF -> editable DOCX (PyMuPDF and python-docx, run as a separate process). Scanned pages are read with OCR first.
+"""Kumquat helper: PDF -> editable DOCX (PyMuPDF and python-docx, run as a separate process). Scanned pages are read with OCR first.
 
 usage: python pdf_to_docx.py <input.pdf> <output.docx>
-Prints POMELO_PROGRESS lines and OK on success; a one-line reason on stderr otherwise
+Prints KUMQUAT_PROGRESS lines and OK on success; a one-line reason on stderr otherwise
 (exit 1 failed, 2 a component is not installed).
 """
 import sys

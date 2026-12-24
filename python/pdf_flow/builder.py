@@ -404,7 +404,7 @@ class Builder:
             else:
                 ind_attr = f'<w:ind w:left="{tw(ind_left)}"'
             ind_attr += (f' w:right="{tw(ind_right)}"' if ind_right else "") + "/>"
-        if os.environ.get("POMELO_DEBUG"):
+        if os.environ.get("KUMQUAT_DEBUG"):
             sys.stderr.write("para %s n=%d jc=%s breaks=%s ind=%s | %s\n" % (self.P.pno + 1, n, jc, breaks, ind_attr, " / ".join(l.text for l in lines)[:90]))
         # space before: the gap between where the previous block ended and where this one starts
         if cursor is None:
@@ -677,7 +677,7 @@ class Builder:
             order, mixed = [i for i in written if i.kind == "para"], written
         else:
             order, mixed = self.reading_order(paras), self.reading_order(paras + list(tables))
-        if os.environ.get("POMELO_DEBUG"):
+        if os.environ.get("KUMQUAT_DEBUG"):
             sys.stderr.write("page %d: text boxes in %s order\n" % (self.P.pno + 1, "the PDF's" if written else "reading"))
         for t in [i for i in mixed if i.kind == "tbl"]:                       # the text boxes keep the order they have without the tables
             after = next((i for i in mixed[mixed.index(t):] if i.kind == "para"), None)
