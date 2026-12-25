@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+name: Mac build
+on:
+  push:
+    branches: [mac-port]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: macos-26
+    steps:
+      - run: sw_vers; uname -m; df -h /; ls /Applications; echo hi > probe.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: probe, path: probe.txt }
