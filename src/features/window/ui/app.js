@@ -254,7 +254,7 @@ function renderChrome() {
 
   const office = !state.engines.soffice && list.some((f) => OFFICE_GROUPS.has(f.group));
   $('office-banner').hidden = !office;
-  if (office) $('office-banner').textContent = 'LibreOffice is not installed, so some formats are missing for office files. Install it from Discover, then start Kumquat again. Details are in Settings.';
+  if (office) $('office-banner').textContent = state.texts?.officeBanner || 'LibreOffice is not installed, so some formats are missing for office files. Install it from Discover, then start Kumquat again. Details are in Settings.';
 
   const ready = list.filter(isReady);
   const convert = $('convert');
@@ -424,15 +424,32 @@ function renderSettings() {
   $('engines').replaceChildren(...ENGINES.map(([key, name, what]) => h('li', {},
     h('span', {}, name, h('small', { text: what })),
     h('span', { class: `state ${state.engines[key] ? 'ok-text' : 'missing'}`, text: state.engines[key] ? 'Found' : 'Not found', title: state.engines[key] || '' }))));
-  const help = $('office-help');
-  help.hidden = !!state.engines.soffice;
-  if (!state.engines.soffice) {
-    help.replaceChildren(
-      h('p', { text: 'Without LibreOffice, Office files cannot be made into PDF with their layout kept, older formats (DOC, XLS, PPT) cannot be read or saved properly, and presentations cannot be converted.' }),
-      h('p', { text: 'Install “LibreOffice” from Discover, or with one of these commands:' }),
-      h('code', { text: 'sudo apt install libreoffice' }), h('code', { text: 'sudo dnf install libreoffice' }), h('code', { text: 'sudo pacman -S libreoffice-fresh' }));
+  const help = officeHelp();
+  $('office-help').hidden = !help;
+  if (help) {
+    $('office-help').replaceChildren(
+      ...help.paragraphs.map((value) => h('p', { text: value })), ...help.commands.map((value) => h('code', { text: value })));
   }
-  $('version').textContent = `Kumquat ${state.version}`;
+  // An edition with its own name and words (Kumquat Lite) gives them in getState().
+  const name = state.texts?.name || 'Kumquat';
+  if (state.texts) {
+    document.title = name;
+    document.querySelector('h1').textContent = name;
+    $('menu-package').textContent = state.texts.menu;
+  }
+  $('version').textContent = `${name} ${state.version}`;
+}
+
+// What to say about missing converters, or null.
+function officeHelp() {
+  if (state.texts) return state.texts.help;
+  if (state.engines.soffice) return null;
+  return {
+    paragraphs: [
+      'Without LibreOffice, Office files cannot be made into PDF with their layout kept, older formats (DOC, XLS, PPT) cannot be read or saved properly, and presentations cannot be converted.',
+      'Install “LibreOffice” from Discover, or with one of these commands:'],
+    commands: ['sudo apt install libreoffice', 'sudo dnf install libreoffice', 'sudo pacman -S libreoffice-fresh'],
+  };
 }
 
 async function refresh() {

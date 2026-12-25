@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Kumquat Lite
+GenericName=File Converter
+Comment=Convert documents, pictures, music, video and archives offline
+Exec=kumquat-lite %F
+Icon=kumquat-lite
+Terminal=false
+Categories=Utility;FileTools;
+Keywords=convert;converter;file;pdf;word;excel;powerpoint;image;video;audio;archive;
+StartupNotify=true
+StartupWMClass=kumquat-lite
+MimeType=application/vnd.openxmlformats-officedocument.wordprocessingml.document;application/msword;application/rtf;text/rtf;application/vnd.oasis.opendocument.text;text/plain;text/markdown;text/html;application/xhtml+xml;application/epub+zip;application/pdf;application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;application/vnd.ms-excel;application/vnd.oasis.opendocument.spreadsheet;text/csv;text/tab-separated-values;application/vnd.openxmlformats-officedocument.presentationml.presentation;application/vnd.ms-powerpoint;image/png;image/jpeg;image/webp;image/bmp;image/gif;image/tiff;image/avif;image/svg+xml;image/heic;image/heif;application/x-subrip;text/vtt;application/zip;application/x-7z-compressed;application/x-tar;application/gzip;application/vnd.rar;application/x-rar;video/mp4;video/quicktime;video/x-matroska;video/webm;video/x-msvideo;video/vnd.avi;video/x-ms-wmv;video/x-ms-asf;video/x-m4v;video/mpeg;video/x-flv;audio/mpeg;audio/x-wav;audio/wav;audio/vnd.wave;audio/ogg;audio/x-vorbis+ogg;audio/mp4;audio/x-m4a;audio/flac;audio/x-opus+ogg;audio/x-aiff;audio/x-ms-wma;audio/aac;audio/x-aac;

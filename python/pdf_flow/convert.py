@@ -713,7 +713,8 @@ def convert_page(doc, work_all, work_keep, out, page, pno, meter, lists, body_pt
 
 
 def page_props(sheet_w, sheet_h, margins):
-    return (f'<w:pgSz w:w="{tw(sheet_w)}" w:h="{tw(sheet_h)}"{' w:orient="landscape"' if sheet_w > sheet_h else ''}/>'
+    orient = ' w:orient="landscape"' if sheet_w > sheet_h else ''
+    return (f'<w:pgSz w:w="{tw(sheet_w)}" w:h="{tw(sheet_h)}"{orient}/>'
             f'<w:pgMar w:top="{tw(margins[0])}" w:right="{tw(margins[1])}" w:bottom="{tw(margins[2])}" w:left="{tw(margins[3])}" w:header="0" w:footer="0" w:gutter="0"/>')
 
 

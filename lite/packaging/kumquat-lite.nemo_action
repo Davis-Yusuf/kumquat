@@ -1,0 +1,10 @@
+[Nemo Action]
+Name=Convert with Kumquat…
+Comment=Convert the selected files to another format with Kumquat Lite
+# %F is left without a Quote key: Nemo then escapes spaces, quotes, backslashes and # with a backslash itself,
+# which is what the program that splits this line (g_shell_parse_argv) expects.
+Exec=kumquat-lite %F
+Icon-Name=kumquat-lite
+Selection=notnone
+Extensions=any;
+Dependencies=kumquat-lite;

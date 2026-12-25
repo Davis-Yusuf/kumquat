@@ -11,6 +11,29 @@ from pdf_spans import RTL, TEXT_FLAGS, has_unmapped_symbols
 
 from .common import BULLETS, NUMBER, ZERO_WIDTH
 
+# PyMuPDF 1.25.5 (which Kumquat Lite ships) has MuPDF's flag but not yet its own name for it.
+TEXT_CLIP = getattr(pymupdf, "TEXT_CLIP", None) or pymupdf.mupdf.FZ_STEXT_CLIP
+SPLITS_AT_RULES = tuple(int(n) for n in pymupdf.VersionBind.split(".")[:2]) < (1, 26)
+
+
+def join_spans(blocks):
+    """MuPDF before 1.26 takes a rule near a line for an underline of some of its letters and cuts the span at each change, which
+    breaks words apart. Nothing here reads that mark, so neighbours that differ in nothing else are one span again."""
+    same = ("font", "size", "flags", "color", "alpha", "ascender", "descender", "bidi")
+    for block in blocks:
+        for line in block.get("lines", ()):
+            spans = []
+            for s in line["spans"]:
+                last = spans[-1] if spans else None
+                if (last and all(last.get(k) == s.get(k) for k in same) and (last.get("char_flags", 0) ^ s.get("char_flags", 0)) in (1, 2, 3)
+                        and abs(last["origin"][1] - s["origin"][1]) < 0.01 and -s["size"] < s["bbox"][0] - last["bbox"][2] < 0.2 * s["size"]):
+                    last["chars"] += s["chars"]
+                    last["bbox"] = (last["bbox"][0], min(last["bbox"][1], s["bbox"][1]), s["bbox"][2], max(last["bbox"][3], s["bbox"][3]))
+                    last["char_flags"] = s.get("char_flags", 0)
+                else:
+                    spans.append(s)
+            line["spans"] = spans
+
 
 class Line:
     """A line of text: spans on one baseline."""
@@ -174,11 +197,13 @@ def read_lines(page, clip=None, hidden_ok=False):
     out = []
     tags = struct_tags(page, clip)
     blocks = page.get_text("rawdict", flags=TEXT_FLAGS, clip=clip)["blocks"]
+    if SPLITS_AT_RULES:
+        join_spans(blocks)
     r = page.rect
     off = lambda c: c["bbox"][0] < r.x0 or c["bbox"][1] < r.y0 or c["bbox"][2] > r.x1 or c["bbox"][3] > r.y1
     chars = lambda bs, keep: {(round(c["origin"][0], 2), round(c["origin"][1], 2)) for b in bs for ln in b.get("lines", ()) for s in ln["spans"] for c in s["chars"] if keep(c)}
     # the sheet's own edge cuts letters too, and those are left as they are
-    seen = chars(page.get_text("rawdict", flags=TEXT_FLAGS | pymupdf.TEXT_CLIP, clip=clip)["blocks"], lambda c: True) | chars(blocks, off)
+    seen = chars(page.get_text("rawdict", flags=TEXT_FLAGS | TEXT_CLIP, clip=clip)["blocks"], lambda c: True) | chars(blocks, off)
     recover_symbols(page, blocks)
     for block in blocks:
         for ln in block.get("lines", ()):

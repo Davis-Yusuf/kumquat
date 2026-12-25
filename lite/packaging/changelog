@@ -1,0 +1,6 @@
+kumquat-lite (0.1.0) unstable; urgency=medium
+
+  * First release: the Kumquat window and conversions in Python and WebKitGTK, small enough to email,
+    with a right-click entry in Nemo.
+
+ -- Kumquat developers <kumquat@localhost>  Fri, 25 Dec 2026 00:00:00 +0000

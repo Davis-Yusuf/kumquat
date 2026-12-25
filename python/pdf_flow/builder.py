@@ -238,7 +238,7 @@ class Builder:
         widths = [tw(hi[k] - lo[k]) for k in range(n)]
         widths[-1] = tw(total) - sum(widths[:-1]) - (n - 1) * tw(space)
         cols = (f'<w:cols w:num="{n}" w:space="{tw(space)}" w:equalWidth="0">'
-                + "".join(f'<w:col w:w="{w}"{f' w:space="{tw(space)}"' if k < n - 1 else ""}/>' for k, w in enumerate(widths)) + "</w:cols>")
+                + "".join(f'<w:col w:w="{w}"' + (f' w:space="{tw(space)}"' if k < n - 1 else "") + "/>" for k, w in enumerate(widths)) + "</w:cols>")
         return xml + f'<w:p><w:pPr>{BREAK}\x01SECT:{cols}\x01</w:pPr></w:p>', max(ends) + 1
 
     def group(self, lines, x0, x1):
@@ -457,7 +457,8 @@ class Builder:
         if style.startswith("Heading") and not tag and not self.heading_ok(first, text):
             style = ""
         hyphens = '<w:suppressAutoHyphens w:val="0"/>' if jc == "both" and self.meter.hyphenating else ""
-        ppr = f'<w:pPr>{f'<w:pStyle w:val="{style}"/>' if style else ""}{num_pr}{borders}{tabs}{hyphens}{"<w:bidi/>" if rtl else ""}{spacing}{ind_attr}<w:jc w:val="{jc_word}"/>{heading}</w:pPr>'
+        pstyle = f'<w:pStyle w:val="{style}"/>' if style else ""
+        ppr = f'<w:pPr>{pstyle}{num_pr}{borders}{tabs}{hyphens}{"<w:bidi/>" if rtl else ""}{spacing}{ind_attr}<w:jc w:val="{jc_word}"/>{heading}</w:pPr>'
         # runs
         justified = jc == "both"
         body = ""
@@ -748,12 +749,13 @@ class Builder:
         """A text box without fill or line and with no inset, anchored to the sheet. A left-aligned paragraph is not allowed to wrap, so a substitute font that is a little wider cannot break a line; Word places centred and right-aligned text inside a box that does not wrap as if the box were empty, so those keep a box as wide as the text."""
         pid = self.next_id()
         cx, cy = int(w * 12700), int((h + 2.0) * 12700)
+        rot = f' rot="{round(turn * 60000)}"' if turn else ''
         return (f'<w:r><w:drawing>{self.anchor(pid, x, y, wrap)}'
                 f'<wp:extent cx="{cx}" cy="{cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/>{WRAP_SQUARE if wrap else "<wp:wrapNone/>"}'
                 f'<wp:docPr id="{pid}" name="Text {pid}"/><wp:cNvGraphicFramePr/>'
                 f'<a:graphic><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">'
                 f'<wps:wsp xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:cNvSpPr txBox="1"/>'
-                f'<wps:spPr><a:xfrm{f' rot="{round(turn * 60000)}"' if turn else ''}><a:off x="0" y="0"/><a:ext cx="{cx}" cy="{cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln><a:noFill/></a:ln></wps:spPr>'
+                f'<wps:spPr><a:xfrm{rot}><a:off x="0" y="0"/><a:ext cx="{cx}" cy="{cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln><a:noFill/></a:ln></wps:spPr>'
                 f'<wps:txbx><w:txbxContent>{content}</w:txbxContent></wps:txbx>'
                 f'<wps:bodyPr wrap="{"square" if wraps else "none"}" lIns="0" tIns="0" rIns="0" bIns="0" anchor="t"><a:{"spAutoFit" if wrap else "noAutofit"}/></wps:bodyPr></wps:wsp>'
                 f'</a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>')

@@ -1,0 +1,751 @@
+{
+ "aliases": {
+  "jpeg": "jpg",
+  "htm": "html",
+  "markdown": "md",
+  "tif": "tiff",
+  "docm": "docx",
+  "xlsm": "xlsx",
+  "pptm": "pptx",
+  "text": "txt",
+  "heif": "heic",
+  "aif": "aiff",
+  "oga": "ogg",
+  "tgz": "gz",
+  "mpeg": "mpg",
+  "3gp": "mp4"
+ },
+ "targetOrder": {
+  "docx": [
+   "pdf",
+   "md",
+   "txt",
+   "html",
+   "epub",
+   "png",
+   "jpg",
+   "rtf",
+   "doc",
+   "odt"
+  ],
+  "doc": [
+   "docx",
+   "pdf",
+   "md",
+   "txt",
+   "html",
+   "epub",
+   "png",
+   "jpg",
+   "rtf",
+   "odt"
+  ],
+  "rtf": [
+   "docx",
+   "pdf",
+   "md",
+   "txt",
+   "html",
+   "epub",
+   "png",
+   "jpg",
+   "odt",
+   "doc"
+  ],
+  "odt": [
+   "docx",
+   "pdf",
+   "md",
+   "txt",
+   "html",
+   "epub",
+   "png",
+   "jpg",
+   "rtf",
+   "doc"
+  ],
+  "txt": [
+   "pdf",
+   "docx",
+   "md",
+   "html",
+   "epub",
+   "png",
+   "jpg",
+   "rtf"
+  ],
+  "md": [
+   "pdf",
+   "docx",
+   "html",
+   "txt",
+   "epub",
+   "png",
+   "jpg"
+  ],
+  "html": [
+   "pdf",
+   "docx",
+   "md",
+   "txt",
+   "epub",
+   "png",
+   "jpg"
+  ],
+  "epub": [
+   "pdf",
+   "docx",
+   "md",
+   "txt",
+   "html",
+   "png",
+   "jpg"
+  ],
+  "pdf": [
+   "docx",
+   "pptx",
+   "xlsx",
+   "png",
+   "jpg",
+   "txt",
+   "md",
+   "epub",
+   "html",
+   "doc"
+  ],
+  "xlsx": [
+   "pdf",
+   "csv",
+   "xls",
+   "ods",
+   "tsv",
+   "html",
+   "json"
+  ],
+  "xls": [
+   "xlsx",
+   "pdf",
+   "csv",
+   "ods",
+   "tsv",
+   "html",
+   "json"
+  ],
+  "ods": [
+   "xlsx",
+   "pdf",
+   "csv",
+   "xls",
+   "tsv",
+   "html",
+   "json"
+  ],
+  "csv": [
+   "xlsx",
+   "pdf",
+   "tsv",
+   "xls",
+   "ods",
+   "html",
+   "json"
+  ],
+  "tsv": [
+   "xlsx",
+   "pdf",
+   "csv",
+   "xls",
+   "ods",
+   "html",
+   "json"
+  ],
+  "pptx": [
+   "pdf",
+   "png",
+   "jpg",
+   "ppt"
+  ],
+  "ppt": [
+   "pdf",
+   "png",
+   "jpg",
+   "pptx"
+  ],
+  "png": [
+   "jpg",
+   "webp",
+   "heic",
+   "tiff",
+   "avif",
+   "bmp",
+   "pdf",
+   "gif"
+  ],
+  "jpg": [
+   "png",
+   "webp",
+   "heic",
+   "tiff",
+   "avif",
+   "bmp",
+   "pdf",
+   "gif"
+  ],
+  "webp": [
+   "png",
+   "jpg",
+   "heic",
+   "tiff",
+   "avif",
+   "bmp",
+   "pdf",
+   "gif"
+  ],
+  "bmp": [
+   "png",
+   "jpg",
+   "webp",
+   "heic",
+   "tiff",
+   "avif",
+   "pdf",
+   "gif"
+  ],
+  "gif": [
+   "png",
+   "jpg",
+   "webp",
+   "heic",
+   "tiff",
+   "avif",
+   "bmp",
+   "pdf"
+  ],
+  "tiff": [
+   "png",
+   "jpg",
+   "webp",
+   "heic",
+   "avif",
+   "bmp",
+   "pdf",
+   "gif"
+  ],
+  "avif": [
+   "png",
+   "jpg",
+   "webp",
+   "heic",
+   "tiff",
+   "bmp",
+   "pdf",
+   "gif"
+  ],
+  "heic": [
+   "jpg",
+   "png",
+   "webp",
+   "tiff",
+   "avif",
+   "bmp",
+   "pdf",
+   "gif"
+  ],
+  "svg": [
+   "png",
+   "jpg",
+   "webp",
+   "pdf"
+  ],
+  "srt": [
+   "vtt",
+   "txt"
+  ],
+  "vtt": [
+   "srt",
+   "txt"
+  ],
+  "zip": [
+   "folder",
+   "7z",
+   "tar",
+   "gz"
+  ],
+  "7z": [
+   "folder",
+   "zip",
+   "tar",
+   "gz"
+  ],
+  "tar": [
+   "folder",
+   "zip",
+   "7z",
+   "gz"
+  ],
+  "gz": [
+   "folder",
+   "zip",
+   "7z",
+   "tar"
+  ],
+  "rar": [
+   "folder",
+   "zip",
+   "7z",
+   "tar",
+   "gz"
+  ],
+  "folder": [
+   "zip",
+   "7z",
+   "tar",
+   "gz"
+  ],
+  "mp4": [
+   "mov",
+   "mkv",
+   "webm",
+   "avi",
+   "wmv",
+   "gif",
+   "mp3"
+  ],
+  "mov": [
+   "mp4",
+   "mkv",
+   "webm",
+   "avi",
+   "wmv",
+   "gif",
+   "mp3"
+  ],
+  "mkv": [
+   "mp4",
+   "mov",
+   "webm",
+   "avi",
+   "wmv",
+   "gif",
+   "mp3"
+  ],
+  "webm": [
+   "mp4",
+   "mov",
+   "mkv",
+   "avi",
+   "wmv",
+   "gif",
+   "mp3"
+  ],
+  "avi": [
+   "mp4",
+   "mov",
+   "mkv",
+   "webm",
+   "wmv",
+   "gif",
+   "mp3"
+  ],
+  "wmv": [
+   "mp4",
+   "mov",
+   "mkv",
+   "webm",
+   "avi",
+   "gif",
+   "mp3"
+  ],
+  "m4v": [
+   "mp4",
+   "mov",
+   "mkv",
+   "webm",
+   "avi",
+   "wmv",
+   "gif",
+   "mp3"
+  ],
+  "mpg": [
+   "mp4",
+   "mov",
+   "mkv",
+   "webm",
+   "avi",
+   "wmv",
+   "gif",
+   "mp3"
+  ],
+  "flv": [
+   "mp4",
+   "mov",
+   "mkv",
+   "webm",
+   "avi",
+   "wmv",
+   "gif",
+   "mp3"
+  ],
+  "mp3": [
+   "wav",
+   "ogg",
+   "m4a",
+   "flac",
+   "opus",
+   "aiff",
+   "wma"
+  ],
+  "wav": [
+   "mp3",
+   "ogg",
+   "m4a",
+   "flac",
+   "opus",
+   "aiff",
+   "wma"
+  ],
+  "ogg": [
+   "mp3",
+   "wav",
+   "m4a",
+   "flac",
+   "opus",
+   "aiff",
+   "wma"
+  ],
+  "m4a": [
+   "mp3",
+   "wav",
+   "ogg",
+   "flac",
+   "opus",
+   "aiff",
+   "wma"
+  ],
+  "flac": [
+   "mp3",
+   "wav",
+   "ogg",
+   "m4a",
+   "opus",
+   "aiff",
+   "wma"
+  ],
+  "opus": [
+   "mp3",
+   "wav",
+   "ogg",
+   "m4a",
+   "flac",
+   "aiff",
+   "wma"
+  ],
+  "aiff": [
+   "mp3",
+   "wav",
+   "ogg",
+   "m4a",
+   "flac",
+   "opus",
+   "wma"
+  ],
+  "wma": [
+   "mp3",
+   "wav",
+   "ogg",
+   "m4a",
+   "flac",
+   "opus",
+   "aiff"
+  ],
+  "aac": [
+   "mp3",
+   "wav",
+   "ogg",
+   "m4a",
+   "flac",
+   "opus",
+   "aiff",
+   "wma"
+  ]
+ },
+ "groups": {
+  "docx": "doc",
+  "doc": "doc",
+  "rtf": "doc",
+  "odt": "doc",
+  "txt": "doc",
+  "md": "doc",
+  "html": "doc",
+  "epub": "doc",
+  "pdf": "pdf",
+  "xlsx": "sheet",
+  "xls": "sheet",
+  "ods": "sheet",
+  "csv": "sheet",
+  "tsv": "sheet",
+  "pptx": "slide",
+  "ppt": "slide",
+  "png": "image",
+  "jpg": "image",
+  "webp": "image",
+  "bmp": "image",
+  "gif": "image",
+  "tiff": "image",
+  "avif": "image",
+  "heic": "image",
+  "svg": "image",
+  "srt": "subtitle",
+  "vtt": "subtitle",
+  "zip": "archive",
+  "7z": "archive",
+  "tar": "archive",
+  "gz": "archive",
+  "rar": "archive",
+  "folder": "folder",
+  "mp4": "video",
+  "mov": "video",
+  "mkv": "video",
+  "webm": "video",
+  "avi": "video",
+  "wmv": "video",
+  "m4v": "video",
+  "mpg": "video",
+  "flv": "video",
+  "mp3": "audio",
+  "wav": "audio",
+  "ogg": "audio",
+  "m4a": "audio",
+  "flac": "audio",
+  "opus": "audio",
+  "aiff": "audio",
+  "wma": "audio",
+  "aac": "audio"
+ },
+ "labels": {
+  "docx": [
+   "DOCX",
+   "Word"
+  ],
+  "doc": [
+   "DOC",
+   "Word 97"
+  ],
+  "rtf": [
+   "RTF",
+   "Rich text"
+  ],
+  "odt": [
+   "ODT",
+   "OpenDocument"
+  ],
+  "txt": [
+   "TXT",
+   "Plain text"
+  ],
+  "md": [
+   "MD",
+   "Markdown"
+  ],
+  "html": [
+   "HTML",
+   "Web page"
+  ],
+  "epub": [
+   "EPUB",
+   "E-book"
+  ],
+  "pdf": [
+   "PDF",
+   "Portable doc"
+  ],
+  "xlsx": [
+   "XLSX",
+   "Excel"
+  ],
+  "xls": [
+   "XLS",
+   "Excel 97"
+  ],
+  "ods": [
+   "ODS",
+   "OpenDocument"
+  ],
+  "csv": [
+   "CSV",
+   "Comma-separated"
+  ],
+  "tsv": [
+   "TSV",
+   "Tab-separated"
+  ],
+  "pptx": [
+   "PPTX",
+   "PowerPoint"
+  ],
+  "ppt": [
+   "PPT",
+   "PowerPoint 97"
+  ],
+  "png": [
+   "PNG",
+   "Image"
+  ],
+  "jpg": [
+   "JPG",
+   "Image"
+  ],
+  "webp": [
+   "WEBP",
+   "Image"
+  ],
+  "bmp": [
+   "BMP",
+   "Image"
+  ],
+  "gif": [
+   "GIF",
+   "Animated"
+  ],
+  "tiff": [
+   "TIFF",
+   "Image"
+  ],
+  "avif": [
+   "AVIF",
+   "Image"
+  ],
+  "heic": [
+   "HEIC",
+   "Image"
+  ],
+  "svg": [
+   "SVG",
+   ""
+  ],
+  "srt": [
+   "SRT",
+   "Subtitles"
+  ],
+  "vtt": [
+   "VTT",
+   "Subtitles"
+  ],
+  "zip": [
+   "ZIP",
+   "Archive"
+  ],
+  "7z": [
+   "7Z",
+   "Archive"
+  ],
+  "tar": [
+   "TAR",
+   "Archive"
+  ],
+  "gz": [
+   "GZIP",
+   "tar.gz"
+  ],
+  "rar": [
+   "RAR",
+   ""
+  ],
+  "folder": [
+   "FOLDER",
+   "Extract"
+  ],
+  "mp4": [
+   "MP4",
+   "Video"
+  ],
+  "mov": [
+   "MOV",
+   "Video"
+  ],
+  "mkv": [
+   "MKV",
+   "Video"
+  ],
+  "webm": [
+   "WEBM",
+   "Video"
+  ],
+  "avi": [
+   "AVI",
+   "Video"
+  ],
+  "wmv": [
+   "WMV",
+   "Video"
+  ],
+  "m4v": [
+   "M4V",
+   ""
+  ],
+  "mpg": [
+   "MPG",
+   ""
+  ],
+  "flv": [
+   "FLV",
+   ""
+  ],
+  "mp3": [
+   "MP3",
+   "Audio"
+  ],
+  "wav": [
+   "WAV",
+   "Lossless"
+  ],
+  "ogg": [
+   "OGG",
+   "Audio"
+  ],
+  "m4a": [
+   "M4A",
+   "Audio"
+  ],
+  "flac": [
+   "FLAC",
+   "Lossless"
+  ],
+  "opus": [
+   "OPUS",
+   "Audio"
+  ],
+  "aiff": [
+   "AIFF",
+   "Lossless"
+  ],
+  "wma": [
+   "WMA",
+   "Audio"
+  ],
+  "aac": [
+   "AAC",
+   ""
+  ],
+  "json": [
+   "JSON",
+   "Data"
+  ]
+ },
+ "office": {
+  "doc": [
+   "docx",
+   "doc",
+   "rtf",
+   "odt"
+  ],
+  "sheet": [
+   "xlsx",
+   "xls",
+   "ods"
+  ],
+  "slide": [
+   "pptx",
+   "ppt"
+  ]
+ }
+}

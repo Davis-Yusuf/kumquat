@@ -10,7 +10,9 @@ Pages that already have text are copied unchanged. Raises OcrUnavailable when a 
 import math
 import os
 import re
+import subprocess
 import tempfile
+import types
 
 import pymupdf
 
@@ -50,9 +52,47 @@ def engine():
         try:
             from rapidocr import RapidOCR
         except Exception:
+            # Kumquat Lite sets KUMQUAT_TESSERACT: the tesseract program then reads the pages ("" when it is not installed).
+            program = os.environ.get("KUMQUAT_TESSERACT")
+            if program:
+                _engine = tesseract(program)
+                return _engine
+            if program is not None:
+                raise OcrUnavailable("This PDF is a scan and needs the OCR component. Install the package tesseract-ocr")
             raise OcrUnavailable("This PDF is a scan and needs the OCR component. It needs the Python package rapidocr, which is not installed")
         _engine = RapidOCR(params={"Global.log_level": "error"})              # the models the package ships: as good on English as its English model, in half the time
     return _engine
+
+
+def tesseract(program):
+    """A stand-in for RapidOCR: png -> .txts, .boxes (four corners of each line, in pixels) and .scores, read with every installed language."""
+    listed = subprocess.run([program, "--list-langs"], capture_output=True, encoding="utf-8", errors="replace", timeout=60)
+    names = [n.strip() for n in (listed.stdout + listed.stderr).splitlines()]
+    languages = sorted((n for n in names if re.fullmatch(r"[A-Za-z_/]+", n) and n not in ("osd", "equ", "snum")), key=lambda n: (n != "eng", n))
+    if not languages:
+        raise OcrUnavailable("This PDF is a scan, and no OCR language is installed. Install the package tesseract-ocr-eng")
+
+    def read(png):
+        done = subprocess.run([program, "stdin", "stdout", "--dpi", str(DPI), "-l", "+".join(languages), "tsv"], input=png, capture_output=True, timeout=900)
+        if done.returncode:
+            raise RuntimeError("Tesseract failed: " + done.stderr.decode("utf-8", "replace").strip()[-200:])
+        lines = {}
+        for row in done.stdout.decode("utf-8", "replace").splitlines()[1:]:
+            f = row.split("\t")
+            if len(f) < 12 or f[0] != "5" or not f[11].strip() or float(f[10]) < 0:        # level 5: a word
+                continue
+            x, y, w, h = (int(v) for v in f[6:10])
+            lines.setdefault(tuple(f[1:5]), []).append((x, y, x + w, y + h, float(f[10]) / 100, f[11].strip()))
+        txts, boxes, scores = [], [], []
+        for words in lines.values():
+            x0, y0 = min(w[0] for w in words), min(w[1] for w in words)
+            x1, y1 = max(w[2] for w in words), max(w[3] for w in words)
+            txts.append(" ".join(w[5] for w in words))
+            boxes.append([(x0, y0), (x1, y0), (x1, y1), (x0, y1)])
+            scores.append(sum(w[4] for w in words) / len(words))
+        return types.SimpleNamespace(txts=txts, boxes=boxes, scores=scores)
+
+    return read
 
 
 def text_font():
